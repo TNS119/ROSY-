@@ -140,10 +140,8 @@ class RelationalSQLStore(BaseSQLStore):
                 database_url = env_url
             else:
                 # Default local standalone SQLite file
-                repo_root = Path(__file__).resolve().parent.parent.parent
-                data_dir = repo_root / "backend" / "data"
-                data_dir.mkdir(parents=True, exist_ok=True)
-                db_path = data_dir / "rosy_memory.db"
+                from backend.config.paths import get_sqlite_db_path
+                db_path = get_sqlite_db_path()
                 database_url = f"sqlite+aiosqlite:///{db_path}"
 
         self.database_url = database_url

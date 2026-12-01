@@ -1,0 +1,347 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>ROSY Setup & Permissions</title>
+  <style>
+    :root {
+      --bg: #070b14;
+      --card: rgba(13, 20, 36, 0.88);
+      --border: rgba(56, 189, 248, 0.24);
+      --accent: #38bdf8;
+      --accent-soft: rgba(56, 189, 248, 0.14);
+      --text: #e2e8f0;
+      --muted: #94a3b8;
+      --ok: #34d399;
+      --err: #f87171;
+    }
+    * { box-sizing: border-box; font-family: "Segoe UI", system-ui, -apple-system, sans-serif; }
+    body {
+      margin: 0;
+      min-height: 100vh;
+      background: radial-gradient(circle at top right, rgba(56, 189, 248, 0.14), transparent 45%),
+                  radial-gradient(circle at bottom left, rgba(14, 165, 233, 0.10), transparent 50%),
+                  var(--bg);
+      color: var(--text);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 24px;
+    }
+    .shell {
+      width: 100%;
+      max-width: 620px;
+      background: var(--card);
+      backdrop-filter: blur(22px);
+      border: 1px solid var(--border);
+      border-radius: 20px;
+      padding: 28px 32px;
+      box-shadow: 0 24px 60px rgba(0, 0, 0, 0.55);
+    }
+    .header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 20px;
+    }
+    .brand { display: flex; align-items: center; gap: 10px; font-weight: 700; letter-spacing: 0.08em; }
+    .dot { width: 10px; height: 10px; border-radius: 50%; background: var(--accent); box-shadow: 0 0 12px var(--accent); }
+    .steps { font-size: 12px; color: var(--muted); }
+    h1 { margin: 0 0 6px; font-size: 20px; font-weight: 600; }
+    p.sub { margin: 0 0 20px; font-size: 13px; color: var(--muted); line-height: 1.5; }
+    .perm-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 12px 14px;
+      border-radius: 12px;
+      background: rgba(15, 23, 42, 0.65);
+      border: 1px solid rgba(148, 163, 184, 0.14);
+      margin-bottom: 10px;
+    }
+    .perm-title { font-size: 14px; font-weight: 600; }
+    .perm-desc { font-size: 12px; color: var(--muted); margin-top: 2px; }
+    input[type="checkbox"] { width: 18px; height: 18px; accent-color: var(--accent); cursor: pointer; }
+    .field-label { display: block; font-size: 12px; color: var(--muted); margin-bottom: 6px; }
+    .input-row { display: flex; gap: 10px; margin-bottom: 12px; }
+    input[type="password"], input[type="text"] {
+      flex: 1;
+      padding: 11px 14px;
+      border-radius: 10px;
+      border: 1px solid rgba(148, 163, 184, 0.25);
+      background: rgba(8, 12, 20, 0.85);
+      color: var(--text);
+      font-size: 14px;
+      outline: none;
+    }
+    input[type="password"]:focus, input[type="text"]:focus { border-color: var(--accent); }
+    .btn {
+      padding: 10px 18px;
+      border-radius: 10px;
+      border: 1px solid var(--border);
+      background: var(--accent-soft);
+      color: var(--text);
+      font-size: 13px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    .btn.primary { background: var(--accent); color: #06101d; border-color: var(--accent); }
+    .btn:disabled { opacity: 0.45; cursor: not-allowed; }
+    .footer { display: flex; justify-content: space-between; align-items: center; margin-top: 22px; }
+    .status { font-size: 12px; margin-top: 8px; min-height: 18px; }
+    .ok { color: var(--ok); }
+    .err { color: var(--err); }
+    .hidden { display: none; }
+    a { color: var(--accent); text-decoration: none; }
+  </style>
+</head>
+<body>
+  <div class="shell">
+    <div class="header">
+      <div class="brand"><span class="dot"></span><span>ROSY FIRST-RUN SETUP</span></div>
+      <div class="steps" id="stepLabel">Step 1 of 3</div>
+    </div>
+
+    <!-- Step 1: Permissions -->
+    <div id="step1">
+      <h1>System Permissions</h1>
+      <p class="sub">Choose which capabilities ROSY is permitted to use on this PC. You can change these anytime in Settings.</p>
+
+      <div class="perm-row">
+        <div>
+          <div class="perm-title">Microphone &amp; Live Voice</div>
+          <div class="perm-desc">Stream 16kHz voice audio for real-time conversation.</div>
+        </div>
+        <div style="display:flex;align-items:center;gap:10px;">
+          <button class="btn" id="testMicBtn" type="button">Test Mic</button>
+          <input type="checkbox" id="permMic" checked />
+        </div>
+      </div>
+
+      <div class="perm-row">
+        <div>
+          <div class="perm-title">Screen Vision Perception</div>
+          <div class="perm-desc">Allow ROSY to inspect your screen when you ask for visual help.</div>
+        </div>
+        <input type="checkbox" id="permVision" checked />
+      </div>
+
+      <div class="perm-row">
+        <div>
+          <div class="perm-title">Autonomous Browser Actuation</div>
+          <div class="perm-desc">Allow ROSY to open an isolated browser session and perform web tasks.</div>
+        </div>
+        <input type="checkbox" id="permBrowser" checked />
+      </div>
+
+      <div class="perm-row">
+        <div>
+          <div class="perm-title">Windows App Actuation</div>
+          <div class="perm-desc">Allow ROSY to launch and focus local Windows applications.</div>
+        </div>
+        <input type="checkbox" id="permDesktop" checked />
+      </div>
+
+      <div class="perm-row">
+        <div>
+          <div class="perm-title">Launch on Windows Startup</div>
+          <div class="perm-desc">Start ROSY automatically when you sign in to Windows.</div>
+        </div>
+        <input type="checkbox" id="permAutostart" />
+      </div>
+
+      <div class="status" id="micStatus"></div>
+    </div>
+
+    <!-- Step 2: API Key -->
+    <div id="step2" class="hidden">
+      <h1>Connect Gemini API</h1>
+      <p class="sub">Your API key is stored locally on your machine in your user profile folder and is never shared.</p>
+
+      <label class="field-label" for="apiKeyInput">Gemini API Key (<a href="https://aistudio.google.com/apikey" target="_blank">Get a key</a>)</label>
+      <div class="input-row">
+        <input type="password" id="apiKeyInput" placeholder="AIza..." autocomplete="off" />
+        <button class="btn" id="validateKeyBtn" type="button">Validate</button>
+      </div>
+      <div class="status" id="keyStatus"></div>
+    </div>
+
+    <!-- Step 3: Runtime Readiness -->
+    <div id="step3" class="hidden">
+      <h1>Runtime Readiness</h1>
+      <p class="sub">Verifying browser engine and local memory storage before launching ROSY.</p>
+
+      <div class="perm-row">
+        <div>
+          <div class="perm-title">Playwright Chromium Engine</div>
+          <div class="perm-desc" id="browserDesc">Checking installation...</div>
+        </div>
+        <button class="btn" id="installBrowserBtn" type="button">Install</button>
+      </div>
+
+      <div class="status" id="launchStatus"></div>
+    </div>
+
+    <div class="footer">
+      <button class="btn" id="backBtn" type="button" disabled>Back</button>
+      <button class="btn primary" id="nextBtn" type="button">Continue</button>
+    </div>
+  </div>
+
+  <script>
+    let currentStep = 1;
+    let keyValidated = false;
+
+    const stepLabel = document.getElementById('stepLabel');
+    const backBtn = document.getElementById('backBtn');
+    const nextBtn = document.getElementById('nextBtn');
+
+    function renderStep() {
+      [1, 2, 3].forEach((n) => {
+        document.getElementById('step' + n).classList.toggle('hidden', n !== currentStep);
+      });
+      stepLabel.textContent = `Step ${currentStep} of 3`;
+      backBtn.disabled = currentStep === 1;
+      nextBtn.textContent = currentStep === 3 ? 'Launch ROSY' : 'Continue';
+      if (currentStep === 3) refreshRuntimeStatus();
+    }
+
+    document.getElementById('testMicBtn').addEventListener('click', async () => {
+      const st = document.getElementById('micStatus');
+      try {
+        const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+        stream.getTracks().forEach((t) => t.stop());
+        st.textContent = 'Microphone access verified.';
+        st.className = 'status ok';
+      } catch (e) {
+        st.textContent = 'Microphone access denied or unavailable: ' + e.message;
+        st.className = 'status err';
+      }
+    });
+
+    document.getElementById('validateKeyBtn').addEventListener('click', async () => {
+      const key = document.getElementById('apiKeyInput').value.trim();
+      const st = document.getElementById('keyStatus');
+      st.textContent = 'Validating key...';
+      st.className = 'status';
+      try {
+        const res = await fetch('/api/onboarding/validate-key', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ gemini_api_key: key }),
+        });
+        const data = await res.json();
+        if (data.valid) {
+          keyValidated = true;
+          st.textContent = 'API key verified.';
+          st.className = 'status ok';
+        } else {
+          keyValidated = false;
+          st.textContent = data.error || 'Invalid API key.';
+          st.className = 'status err';
+        }
+      } catch (e) {
+        st.textContent = 'Validation failed: ' + e.message;
+        st.className = 'status err';
+      }
+    });
+
+    async function refreshRuntimeStatus() {
+      const desc = document.getElementById('browserDesc');
+      const btn = document.getElementById('installBrowserBtn');
+      try {
+        const res = await fetch('/api/onboarding/status');
+        const data = await res.json();
+        if (data.playwright_ready) {
+          desc.textContent = 'Chromium browser engine is ready.';
+          btn.disabled = true;
+          btn.textContent = 'Ready';
+        } else {
+          desc.textContent = 'Chromium not found. Click Install or continue without browser automation.';
+          btn.disabled = false;
+        }
+      } catch (e) {
+        desc.textContent = 'Could not check status: ' + e.message;
+      }
+    }
+
+    document.getElementById('installBrowserBtn').addEventListener('click', async () => {
+      const btn = document.getElementById('installBrowserBtn');
+      const desc = document.getElementById('browserDesc');
+      btn.disabled = true;
+      desc.textContent = 'Installing Chromium... this may take a minute.';
+      try {
+        const res = await fetch('/api/onboarding/install-browser', { method: 'POST' });
+        const data = await res.json();
+        desc.textContent = data.message || data.status;
+        btn.textContent = data.status === 'ready' ? 'Ready' : 'Retry';
+        btn.disabled = data.status === 'ready';
+      } catch (e) {
+        desc.textContent = 'Install error: ' + e.message;
+        btn.disabled = false;
+      }
+    });
+
+    backBtn.addEventListener('click', () => {
+      if (currentStep > 1) {
+        currentStep -= 1;
+        renderStep();
+      }
+    });
+
+    nextBtn.addEventListener('click', async () => {
+      if (currentStep === 2 && !keyValidated) {
+        const key = document.getElementById('apiKeyInput').value.trim();
+        if (!key) {
+          const st = document.getElementById('keyStatus');
+          st.textContent = 'Please enter and validate your Gemini API key.';
+          st.className = 'status err';
+          return;
+        }
+      }
+      if (currentStep < 3) {
+        currentStep += 1;
+        renderStep();
+        return;
+      }
+
+      const launchSt = document.getElementById('launchStatus');
+      nextBtn.disabled = true;
+      launchSt.textContent = 'Saving configuration...';
+      try {
+        const payload = {
+          gemini_api_key: document.getElementById('apiKeyInput').value.trim(),
+          permissions: {
+            microphone: document.getElementById('permMic').checked,
+            screen_vision: document.getElementById('permVision').checked,
+            browser_automation: document.getElementById('permBrowser').checked,
+            desktop_actuation: document.getElementById('permDesktop').checked,
+            autostart: document.getElementById('permAutostart').checked,
+          },
+        };
+        const res = await fetch('/api/onboarding/complete', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(payload),
+        });
+        if (!res.ok) {
+          const err = await res.json();
+          throw new Error(err.detail || 'Failed to save onboarding.');
+        }
+        if (window.electronAPI && window.electronAPI.completeOnboarding) {
+          window.electronAPI.completeOnboarding();
+        } else {
+          window.location.href = '/';
+        }
+      } catch (e) {
+        launchSt.textContent = e.message;
+        launchSt.className = 'status err';
+        nextBtn.disabled = false;
+      }
+    });
+
+    renderStep();
+  </script>
+</body>
+</html>

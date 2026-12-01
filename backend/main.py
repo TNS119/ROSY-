@@ -261,6 +261,9 @@ def _resolve_frontend_dir() -> Path:
 
 FRONTEND_DIR = _resolve_frontend_dir()
 
+from backend.routes.onboarding import router as onboarding_router
+app.include_router(onboarding_router)
+
 
 @app.get("/api/health")
 async def health_check():
@@ -2047,6 +2050,15 @@ async def get_menu_page():
         if cand.exists():
             return FileResponse(str(cand), media_type="text/html")
     return {"error": "menu.html not found", "searched": str(menu_path)}
+
+
+@app.get("/onboarding")
+@app.get("/onboarding.html")
+async def get_onboarding_page():
+    onboarding_path = FRONTEND_DIR / "onboarding.html"
+    if onboarding_path.exists():
+        return FileResponse(str(onboarding_path), media_type="text/html")
+    return {"error": "onboarding.html not found", "searched": str(onboarding_path)}
 
 
 # Mount frontend static directory if exists

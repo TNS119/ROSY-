@@ -19,6 +19,7 @@ const api = {
   exit_app: () => ipcRenderer.send('exit-app'),
   get_window_position: () => ipcRenderer.invoke('get-window-position'),
   notify_state_update: (state) => ipcRenderer.send('companion-state-updated', state),
+  completeOnboarding: () => ipcRenderer.send('onboarding-completed'),
   on_state_sync: (callback) => {
     ipcRenderer.on('companion-state-sync', (_, s) => callback(s));
   },

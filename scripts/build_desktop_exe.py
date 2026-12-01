@@ -65,7 +65,7 @@ def ensure_pyinstaller() -> None:
         subprocess.check_call([sys.executable, "-m", "pip", "install", "pyinstaller>=6.0"])
 
 
-def build_exe():
+def build_exe(release: bool = False):
     """Compiles run_desktop.py into a standalone Windows executable."""
     ensure_pyinstaller()
     icon = ensure_icon_exists()
@@ -159,7 +159,12 @@ def build_exe():
         try:
             if backend_target.exists():
                 shutil.rmtree(backend_target)
-            shutil.copytree(ROOT_DIR / "backend", backend_target)
+            ignore_patterns = (
+                shutil.ignore_patterns("data", "*.db", "*.db-wal", "*.db-shm", "chroma_db", "*.log", "__pycache__")
+                if release
+                else shutil.ignore_patterns("__pycache__")
+            )
+            shutil.copytree(ROOT_DIR / "backend", backend_target, ignore=ignore_patterns)
             print(f"Verified duplicate root backend sync at: {backend_target}")
         except Exception as eb:
             print(f"Backend sync note: {eb}")
@@ -186,18 +191,36 @@ def build_exe():
         except Exception as ea:
             print(f"Assets sync note: {ea}")
 
-    # Environment configuration sync: Copy .env into dist/ROSY/.env
-    env_file = ROOT_DIR / ".env"
-    if env_file.exists():
-        try:
-            shutil.copy2(env_file, dist_dir / ".env")
-            print(f"Verified environment configuration sync at: {dist_dir / '.env'}")
-        except Exception as ee:
-            print(f"Env sync note: {ee}")
+    # Environment configuration sync
+    if release:
+        env_example = ROOT_DIR / ".env.example"
+        if env_example.exists():
+            shutil.copy2(env_example, dist_dir / ".env.example")
+        # Strip any PyInstaller-embedded backend/data or .env artifacts in _internal
+        internal_data = dist_dir / "_internal" / "backend" / "data"
+        if internal_data.exists():
+            shutil.rmtree(internal_data, ignore_errors=True)
+        # Zero-secret & zero-DB release audit
+        leaked = [
+            p for p in dist_dir.rglob("*")
+            if p.name == ".env" or p.suffix in {".db", ".db-wal", ".db-shm"} or p.name == "chroma_db"
+        ]
+        if leaked:
+            raise RuntimeError(f"Release build audit failed; sensitive/local files found: {leaked}")
+        print("Verified zero-secret, zero-DB release bundle.")
+    else:
+        env_file = ROOT_DIR / ".env"
+        if env_file.exists():
+            try:
+                shutil.copy2(env_file, dist_dir / ".env")
+                print(f"Verified environment configuration sync at: {dist_dir / '.env'}")
+            except Exception as ee:
+                print(f"Env sync note: {ee}")
 
     if exe_path.exists():
-        print(f"\n🎉 Standalone Windows executable built successfully at:\n{exe_path}")
-        create_start_menu_shortcut(exe_path, icon)
+        print(f"\nStandalone Windows executable built successfully at:\n{exe_path}")
+        if not release:
+            create_start_menu_shortcut(exe_path, icon)
     else:
         print(f"\nBuild finished. Check dist/ directory.")
 
@@ -229,4 +252,8 @@ def create_start_menu_shortcut(target_exe: Path, icon_path: Path) -> Optional[Pa
 
 
 if __name__ == "__main__":
-    build_exe()
+    import argparse
+    parser = argparse.ArgumentParser(description="Build ROSY Windows executable")
+    parser.add_argument("--release", action="store_true", help="Build clean zero-secret release bundle")
+    args = parser.parse_args()
+    build_exe(release=args.release)

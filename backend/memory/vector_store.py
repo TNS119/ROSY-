@@ -35,9 +35,8 @@ class SemanticVectorStore(BaseVectorStore):
 
     def __init__(self, persist_dir: Optional[str] = None, collection_name: str = "rosy_semantic_memories"):
         if not persist_dir:
-            repo_root = Path(__file__).resolve().parent.parent.parent
-            data_dir = repo_root / "backend" / "data" / "chroma_db"
-            persist_dir = str(data_dir)
+            from backend.config.paths import get_chroma_dir
+            persist_dir = str(get_chroma_dir())
 
         self.persist_dir = persist_dir
         self.collection_name = collection_name

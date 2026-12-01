@@ -23,7 +23,9 @@ for cand_path in [str(ROOT_DIR), str(Path(sys.executable).parent)]:
     if cand_path and cand_path not in sys.path:
         sys.path.insert(0, cand_path)
 
-log_file = Path(sys.executable).parent / "rosy_desktop.log" if getattr(sys, "frozen", False) else ROOT_DIR / "rosy_desktop.log"
+from backend.config.paths import get_env_path, get_log_path
+
+log_file = get_log_path()
 
 
 class FlushFileHandler(logging.FileHandler):
@@ -43,8 +45,8 @@ logging.basicConfig(
 )
 logger = logging.getLogger("rosy.launcher")
 
-# Discover and load .env
-for cand in [Path.cwd() / ".env", ROOT_DIR / ".env"]:
+# Discover and load .env (AppData first in frozen mode, then local fallbacks)
+for cand in [get_env_path(), Path.cwd() / ".env", ROOT_DIR / ".env"]:
     if cand.exists():
         load_dotenv(cand, override=False)
         break

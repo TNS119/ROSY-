@@ -19,14 +19,17 @@ from pathlib import Path
 logger = logging.getLogger("rosy.tools.productivity")
 
 # Storage directory
-DB_DIR = Path(__file__).resolve().parents[2] / "data"
-DB_PATH = DB_DIR / "productivity.db"
+from backend.config.paths import get_productivity_db_path
+
+DB_PATH = get_productivity_db_path()
+DB_DIR = DB_PATH.parent
 
 
 def _get_connection() -> sqlite3.Connection:
     """Returns a connection to the persistent productivity SQLite store."""
-    DB_DIR.mkdir(parents=True, exist_ok=True)
-    conn = sqlite3.connect(str(DB_PATH))
+    db_path = get_productivity_db_path()
+    db_path.parent.mkdir(parents=True, exist_ok=True)
+    conn = sqlite3.connect(str(db_path))
     conn.row_factory = sqlite3.Row
     return conn
 

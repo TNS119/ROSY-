@@ -750,10 +750,49 @@ app.whenReady().then(async () => {
     console.log('Backend readiness wait note:', e.message);
   }
 
-  createCompanionWindow();
-  createMenuWindow();
-  // Lazy-load Settings Window: do NOT spawn Settings on launch to save ~80MB RAM & eliminate child processes
-  createTray();
+  let needsOnboarding = false;
+  try {
+    const res = await fetch(`${BASE_URL}/api/onboarding/status`);
+    if (res.ok) {
+      const status = await res.json();
+      needsOnboarding = !status.onboarding_complete;
+    }
+  } catch (_) {}
+
+  const launchDesktopCompanion = () => {
+    createCompanionWindow();
+    createMenuWindow();
+    // Lazy-load Settings Window: do NOT spawn Settings on launch to save ~80MB RAM & eliminate child processes
+    createTray();
+  };
+
+  if (needsOnboarding) {
+    let onboardingWin = new BrowserWindow({
+      width: 680,
+      height: 620,
+      resizable: false,
+      frame: true,
+      autoHideMenuBar: true,
+      backgroundColor: '#070b14',
+      title: 'ROSY Setup & Permissions',
+      icon: getIconPath(),
+      webPreferences: {
+        preload: path.join(__dirname, 'preload.js'),
+        contextIsolation: true,
+        nodeIntegration: false,
+      },
+    });
+    onboardingWin.loadURL(`${BASE_URL}/onboarding.html`);
+    ipcMain.once('onboarding-completed', () => {
+      if (onboardingWin && !onboardingWin.isDestroyed()) {
+        onboardingWin.close();
+      }
+      onboardingWin = null;
+      launchDesktopCompanion();
+    });
+  } else {
+    launchDesktopCompanion();
+  }
 
   // Register Global Hotkeys (Alt + X, Alt + Shift + Space, Alt + D + C, Alt + D + Q)
   const triggerOpenRosy = () => {
