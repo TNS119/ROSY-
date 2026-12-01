@@ -1,0 +1,12 @@
+{
+  "name": "rosy-desktop",
+  "version": "1.0.0",
+  "description": "ROSY Multimodal AI Desktop Companion",
+  "main": "main.js",
+  "scripts": {
+    "start": "electron ."
+  },
+  "dependencies": {
+    "electron": "^45.4.1"
+  }
+}

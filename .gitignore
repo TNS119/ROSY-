@@ -1,0 +1,70 @@
+# ==============================================================================
+# ROSY: Git Ignore Rules (Production Hardened)
+# ==============================================================================
+
+# Environment & Sensitive Credentials
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+
+# Compiled Build & Binary Artifacts
+dist/
+dist_installer/
+build/
+*.spec
+project_bin/
+
+# Python Virtual Environments, Bytecode & Cache
+.venv/
+venv/
+env/
+__pycache__/
+*.py[cod]
+*$py.class
+*.pyd
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.coverage
+htmlcov/
+
+# Local Databases & Persistent Storage
+*.db
+*.db-wal
+*.db-shm
+*.sqlite
+*.sqlite3
+data/
+test_chroma/
+backend/data/chroma_db/
+
+# Logs & Console Dumps
+*.log
+*.log.*
+*.txt
+!requirements.txt
+
+# Media & Temporary Screen Captures
+*.png
+!assets/*.png
+!assets/*.ico
+!App_icon/*.png
+*.mp4
+*.webm
+tests/video_test/*.mp4
+tests/video_test/*.webm
+
+# Node / Electron
+node_modules/
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+
+# OS-Specific
+Thumbs.db
+ehthumbs.db
+Desktop.ini
+$RECYCLE.BIN/
+.DS_Store

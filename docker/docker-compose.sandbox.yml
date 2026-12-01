@@ -1,0 +1,33 @@
+version: '3.8'
+
+services:
+  rosy-backend:
+    build:
+      context: ..
+      dockerfile: docker/Dockerfile.backend
+    container_name: rosy-backend
+    restart: unless-stopped
+    ports:
+      - "8000:8000"
+    environment:
+      - GEMINI_API_KEY=${GEMINI_API_KEY}
+      - LIVE_MODEL=${LIVE_MODEL:-gemini-3.1-flash-live-preview}
+      - ROSY_PUBLIC_HOST=browser-sandbox
+      - CDP_REMOTE_PORT=9222
+    depends_on:
+      - browser-sandbox
+    volumes:
+      - ../data:/app/data
+
+  browser-sandbox:
+    build:
+      context: ..
+      dockerfile: docker/Dockerfile.sandbox
+    container_name: rosy-browser-sandbox
+    restart: unless-stopped
+    ports:
+      - "6080:6080"  # noVNC Virtual Display Web Streaming
+      - "9222:9222"  # Chromium DevTools Protocol (CDP)
+    shm_size: '2gb'
+    environment:
+      - RESOLUTION=1280x800x24

@@ -1,0 +1,1336 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>ROSY: Companion Hub & Live Settings</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <style>
+    @keyframes pulse-slow {
+      0%, 100% { opacity: 0.8; transform: scale(1); }
+      50% { opacity: 0.3; transform: scale(1.04); }
+    }
+    .animate-pulse-slow {
+      animation: pulse-slow 3s infinite ease-in-out;
+    }
+    /* VisionOS-Grade Luminous Frosted Crystal Glass Theme */
+    body {
+      background:
+        radial-gradient(circle at 15% 18%, rgba(56, 189, 248, 0.16) 0%, transparent 42%),
+        radial-gradient(circle at 85% 22%, rgba(99, 102, 241, 0.15) 0%, transparent 45%),
+        radial-gradient(circle at 50% 85%, rgba(14, 165, 233, 0.12) 0%, transparent 50%),
+        linear-gradient(160deg, #060b16 0%, #0b1326 52%, #070d1a 100%);
+      background-attachment: fixed;
+    }
+    .glass-card {
+      background: linear-gradient(135deg, rgba(255, 255, 255, 0.095) 0%, rgba(255, 255, 255, 0.03) 100%);
+      backdrop-filter: blur(36px) saturate(165%);
+      -webkit-backdrop-filter: blur(36px) saturate(165%);
+      border: 1px solid rgba(255, 255, 255, 0.16);
+      box-shadow:
+        0 20px 50px rgba(0, 0, 0, 0.45),
+        inset 0 1px 0 rgba(255, 255, 255, 0.22),
+        inset 0 -1px 0 rgba(255, 255, 255, 0.04),
+        0 0 28px rgba(56, 189, 248, 0.08);
+    }
+    .glass-subcard {
+      background: linear-gradient(135deg, rgba(255, 255, 255, 0.07) 0%, rgba(255, 255, 255, 0.025) 100%);
+      backdrop-filter: blur(22px) saturate(150%);
+      -webkit-backdrop-filter: blur(22px) saturate(150%);
+      border: 1px solid rgba(255, 255, 255, 0.12);
+      box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.14);
+    }
+    .glass-nav-dock {
+      background: linear-gradient(180deg, rgba(255, 255, 255, 0.10) 0%, rgba(255, 255, 255, 0.04) 100%);
+      backdrop-filter: blur(32px) saturate(170%);
+      -webkit-backdrop-filter: blur(32px) saturate(170%);
+      border: 1px solid rgba(255, 255, 255, 0.16);
+      box-shadow: 0 10px 30px rgba(0, 0, 0, 0.35), inset 0 1px 0 rgba(255, 255, 255, 0.24);
+    }
+    .glass-pill {
+      background: rgba(255, 255, 255, 0.06);
+      backdrop-filter: blur(18px) saturate(150%);
+      -webkit-backdrop-filter: blur(18px) saturate(150%);
+      border: 1px solid rgba(255, 255, 255, 0.14);
+      box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.16);
+    }
+    .glass-input {
+      background: rgba(255, 255, 255, 0.06);
+      backdrop-filter: blur(16px) saturate(140%);
+      -webkit-backdrop-filter: blur(16px) saturate(140%);
+      border: 1px solid rgba(255, 255, 255, 0.14);
+      color: #f8fafc;
+    }
+    .glass-input:focus {
+      border-color: rgba(56, 189, 248, 0.75);
+      outline: none;
+      box-shadow: 0 0 14px rgba(56, 189, 248, 0.30);
+    }
+    /* Custom Slider */
+    input[type=range] {
+      -webkit-appearance: none;
+      background: rgba(30, 41, 59, 0.6);
+      border-radius: 9999px;
+      height: 5px;
+      outline: none;
+    }
+    input[type=range]::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      width: 14px;
+      height: 14px;
+      border-radius: 50%;
+      background: #38bdf8;
+      box-shadow: 0 0 8px #38bdf8;
+      cursor: pointer;
+    }
+  </style>
+</head>
+<body class="text-slate-100 min-h-screen flex flex-col font-sans selection:bg-cyan-500/30 relative overflow-x-hidden">
+
+  <!-- Ambient Atmospheric Glass Glows -->
+  <div class="fixed top-[-12%] left-[-8%] w-[48vw] h-[48vw] rounded-full bg-cyan-400/[0.08] blur-[130px] pointer-events-none -z-10"></div>
+  <div class="fixed bottom-[-12%] right-[-8%] w-[48vw] h-[48vw] rounded-full bg-indigo-400/[0.08] blur-[130px] pointer-events-none -z-10"></div>
+
+  <!-- Top Glass Header + Floating Segmented Nav Dock -->
+  <header class="border-b border-white/10 bg-white/[0.03] backdrop-blur-3xl px-6 pt-3 pb-3.5 sticky top-0 z-50 shadow-[0_8px_32px_rgba(0,0,0,0.35)]">
+    <div class="max-w-7xl mx-auto flex flex-col gap-3">
+      <!-- Row 1: Brand Identity & Single-Line Telemetry Pills -->
+      <div class="flex items-center justify-between gap-4">
+        <div class="flex items-center gap-3 shrink-0">
+          <div class="relative flex items-center justify-center">
+            <div class="w-3 h-3 rounded-full bg-cyan-400 shadow-[0_0_16px_#38bdf8]"></div>
+            <div class="absolute w-6 h-6 rounded-full bg-cyan-400/25 animate-ping"></div>
+          </div>
+          <div class="flex items-baseline gap-2.5 whitespace-nowrap">
+            <span class="text-lg font-black tracking-wider bg-gradient-to-r from-white via-cyan-100 to-cyan-300 bg-clip-text text-transparent">ROSY</span>
+            <span class="text-[11px] font-semibold text-cyan-200/75 tracking-widest uppercase">Companion Hub &amp; Settings</span>
+          </div>
+        </div>
+
+        <div class="flex items-center gap-2 text-xs shrink-0">
+          <div class="glass-pill flex items-center gap-1.5 px-3 py-1 rounded-full whitespace-nowrap">
+            <span class="text-slate-300/80 text-[11px]">Voice:</span>
+            <span class="text-emerald-300 font-semibold" id="voiceName">Aoede</span>
+          </div>
+          <div class="glass-pill flex items-center gap-1.5 px-3 py-1 rounded-full whitespace-nowrap">
+            <span class="text-slate-300/80 text-[11px]">Widget:</span>
+            <span class="text-cyan-300 font-semibold" id="widgetSyncStatus">Live Synced</span>
+          </div>
+          <div class="glass-pill flex items-center gap-1.5 px-3 py-1 rounded-full whitespace-nowrap">
+            <span class="text-slate-300/80 text-[11px]">Connection:</span>
+            <span class="text-amber-300 font-semibold" id="connectionStatus">Disconnected</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- Row 2: Centered Floating Frosted-Glass Navigation Dock (Zero Wrapping, Zero Emojis) -->
+      <div class="flex justify-center">
+        <nav class="glass-nav-dock inline-flex items-center gap-1 p-1.5 rounded-full overflow-x-auto max-w-full">
+          <button id="navTabVisuals" class="hub-tab whitespace-nowrap py-1.5 px-4 rounded-full text-xs font-semibold text-white bg-white/15 border border-white/25 shadow-[0_2px_14px_rgba(56,189,248,0.22),inset_0_1px_0_rgba(255,255,255,0.25)] transition-all">Companion &amp; Widget</button>
+          <button id="navTabMemory" class="hub-tab whitespace-nowrap py-1.5 px-4 rounded-full text-xs font-medium text-slate-300/85 hover:text-white hover:bg-white/10 transition-all">Memory &amp; Knowledge</button>
+          <button id="navTabVision" class="hub-tab whitespace-nowrap py-1.5 px-4 rounded-full text-xs font-medium text-slate-300/85 hover:text-white hover:bg-white/10 transition-all">Vision &amp; Perception</button>
+          <button id="navTabComputer" class="hub-tab whitespace-nowrap py-1.5 px-4 rounded-full text-xs font-medium text-slate-300/85 hover:text-white hover:bg-white/10 transition-all">Computer Use</button>
+          <button id="navTabMcp" class="hub-tab whitespace-nowrap py-1.5 px-4 rounded-full text-xs font-medium text-slate-300/85 hover:text-white hover:bg-white/10 transition-all">MCP Integrations</button>
+          <button id="navTabTelemetry" class="hub-tab whitespace-nowrap py-1.5 px-4 rounded-full text-xs font-medium text-slate-300/85 hover:text-white hover:bg-white/10 transition-all">Speech &amp; Telemetry</button>
+        </nav>
+      </div>
+    </div>
+  </header>
+
+  <!-- Main Viewport Container -->
+  <main class="flex-1 max-w-7xl w-full mx-auto p-6">
+
+    <!-- TAB 1: Companion & Live Widget Settings (Primary Hub View) -->
+    <section id="paneVisuals" class="hub-pane grid grid-cols-1 lg:grid-cols-12 gap-6">
+      
+      <!-- Left Column: Interactive 3D Crystal Rose Preview & Audio Trigger (5 Cols) -->
+      <div class="lg:col-span-5 flex flex-col gap-5">
+        <div class="glass-card rounded-2xl p-6 flex flex-col items-center justify-center relative overflow-hidden">
+          <div class="flex items-center justify-between w-full mb-3 text-xs">
+            <span class="font-bold tracking-wider uppercase text-cyan-400">Live 3D Crystal Rose Preview</span>
+            <span id="previewPaletteLabel" class="font-mono text-[11px] text-slate-400">Signature Cyan</span>
+          </div>
+
+          <!-- WebGL2 3D Crystal Rose Preview Canvas -->
+          <div class="relative w-64 h-64 flex items-center justify-center mb-3 rounded-2xl bg-slate-950/40 border border-cyan-500/20 shadow-inner">
+            <canvas id="companionCanvas" width="256" height="256" class="w-full h-full block"></canvas>
+            <div id="previewBadge" class="absolute bottom-2 left-2 px-2 py-0.5 rounded-full bg-black/60 border border-cyan-500/30 text-[9px] font-mono text-cyan-300">Living Ripple: Active</div>
+          </div>
+
+          <!-- Audio Waveform Canvas -->
+          <canvas id="waveformCanvas" width="400" height="42" class="w-full max-w-sm h-10 rounded-lg bg-slate-950/80 border border-slate-800/80 mb-3"></canvas>
+
+          <!-- Unified Voice Stream Status (Replaces redundant Connect & Speak button) -->
+          <div class="w-full max-w-sm py-2 px-4 rounded-xl font-medium tracking-wide bg-slate-950/80 border border-cyan-500/30 text-cyan-300 flex items-center justify-between text-xs">
+            <div class="flex items-center gap-2">
+              <span id="btnIcon" class="w-2.5 h-2.5 rounded-full bg-emerald-400 animate-pulse"></span>
+              <span id="btnText" class="font-semibold text-slate-200">Live Voice Stream: Active</span>
+            </div>
+            <span class="text-[10px] text-slate-500 font-mono uppercase tracking-wider">Unified</span>
+          </div>
+          <button id="toggleBtn" class="hidden"></button>
+        </div>
+      </div>
+
+      <!-- Right Column: Live Widget Controls & Architecture Configuration (7 Cols) -->
+      <div class="lg:col-span-7 flex flex-col gap-5">
+        
+        <!-- Live Emotion Palette Selector Card (Zero White Surface) -->
+        <div class="glass-card rounded-2xl p-5 flex flex-col gap-3">
+          <div class="flex items-center justify-between pb-2 border-b border-slate-800">
+            <div>
+              <h2 class="text-sm font-bold text-white tracking-wide">Emotion & Dynamic Mood Palettes</h2>
+              <p class="text-[11px] text-slate-400">Emotion-mapped crystalline states reflecting Rosie's current mood in real time.</p>
+            </div>
+            <button id="btnAdaptiveToggle" class="text-[10px] px-2 py-0.5 rounded bg-cyan-950 text-cyan-300 border border-cyan-800/80 hover:bg-cyan-900 transition font-bold">Auto Mood: On</button>
+          </div>
+
+          <div class="grid grid-cols-4 gap-3 pt-1">
+            <button data-color="#e11d48" data-name="Crimson Passion" class="settings-color-swatch p-2 rounded-xl bg-white/[0.045] backdrop-blur-md border border-slate-800/80 hover:border-rose-400/70 hover:bg-white/[0.08] transition flex items-center gap-2.5 text-left">
+              <div class="w-5 h-5 rounded-full bg-[#e11d48] shadow-sm flex-shrink-0"></div>
+              <div class="flex flex-col">
+                <span class="text-xs font-semibold text-rose-300">Crimson</span>
+                <span class="text-[9px] text-slate-400">Passion</span>
+              </div>
+            </button>
+            <button data-color="#18181b" data-name="Midnight Velvet" class="settings-color-swatch p-2 rounded-xl bg-white/[0.045] backdrop-blur-md border border-slate-800/80 hover:border-slate-400/70 hover:bg-white/[0.08] transition flex items-center gap-2.5 text-left">
+              <div class="w-5 h-5 rounded-full bg-[#18181b] shadow-sm flex-shrink-0 border border-slate-500"></div>
+              <div class="flex flex-col">
+                <span class="text-xs font-semibold text-slate-200">Midnight</span>
+                <span class="text-[9px] text-slate-400">Deep Insight</span>
+              </div>
+            </button>
+            <button data-color="#2563eb" data-name="Sapphire Focus" class="settings-color-swatch p-2 rounded-xl bg-white/[0.045] backdrop-blur-md border border-slate-800/80 hover:border-blue-400/70 hover:bg-white/[0.08] transition flex items-center gap-2.5 text-left">
+              <div class="w-5 h-5 rounded-full bg-[#2563eb] shadow-sm flex-shrink-0"></div>
+              <div class="flex flex-col">
+                <span class="text-xs font-semibold text-blue-300">Sapphire</span>
+                <span class="text-[9px] text-slate-400">Focus</span>
+              </div>
+            </button>
+            <button data-color="#38bdf8" data-name="Signature Cyan" class="settings-color-swatch p-2 rounded-xl bg-white/[0.045] backdrop-blur-md border border-cyan-500/80 shadow-[0_0_12px_rgba(56,189,248,0.2)] hover:bg-white/[0.08] transition flex items-center gap-2.5 text-left">
+              <div class="w-5 h-5 rounded-full bg-[#38bdf8] shadow-sm flex-shrink-0"></div>
+              <div class="flex flex-col">
+                <span class="text-xs font-semibold text-cyan-300">Cyan</span>
+                <span class="text-[9px] text-slate-400">Curiosity</span>
+              </div>
+            </button>
+            <button data-color="#ec4899" data-name="Blush Joy" class="settings-color-swatch p-2 rounded-xl bg-white/[0.045] backdrop-blur-md border border-slate-800/80 hover:border-pink-400/70 hover:bg-white/[0.08] transition flex items-center gap-2.5 text-left">
+              <div class="w-5 h-5 rounded-full bg-[#ec4899] shadow-sm flex-shrink-0"></div>
+              <div class="flex flex-col">
+                <span class="text-xs font-semibold text-pink-300">Blush</span>
+                <span class="text-[9px] text-slate-400">Joy</span>
+              </div>
+            </button>
+            <button data-color="#6366f1" data-name="Indigo Logic" class="settings-color-swatch p-2 rounded-xl bg-white/[0.045] backdrop-blur-md border border-slate-800/80 hover:border-indigo-400/70 hover:bg-white/[0.08] transition flex items-center gap-2.5 text-left">
+              <div class="w-5 h-5 rounded-full bg-[#6366f1] shadow-sm flex-shrink-0"></div>
+              <div class="flex flex-col">
+                <span class="text-xs font-semibold text-indigo-300">Indigo</span>
+                <span class="text-[9px] text-slate-400">Analytical</span>
+              </div>
+            </button>
+            <button data-color="#f59e0b" data-name="Sunset Serenity" class="settings-color-swatch p-2 rounded-xl bg-white/[0.045] backdrop-blur-md border border-slate-800/80 hover:border-amber-400/70 hover:bg-white/[0.08] transition flex items-center gap-2.5 text-left">
+              <div class="w-5 h-5 rounded-full bg-[#f59e0b] shadow-sm flex-shrink-0"></div>
+              <div class="flex flex-col">
+                <span class="text-xs font-semibold text-amber-300">Amber</span>
+                <span class="text-[9px] text-slate-400">Serenity</span>
+              </div>
+            </button>
+            <button data-color="#10b981" data-name="Emerald Empathy" class="settings-color-swatch p-2 rounded-xl bg-white/[0.045] backdrop-blur-md border border-slate-800/80 hover:border-emerald-400/70 hover:bg-white/[0.08] transition flex items-center gap-2.5 text-left">
+              <div class="w-5 h-5 rounded-full bg-[#10b981] shadow-sm flex-shrink-0"></div>
+              <div class="flex flex-col">
+                <span class="text-xs font-semibold text-emerald-300">Emerald</span>
+                <span class="text-[9px] text-slate-400">Empathy</span>
+              </div>
+            </button>
+          </div>
+        </div>
+
+        <!-- Surface Texture & Companion Size Controls (Watch-Aligned Dial) -->
+        <div class="glass-card rounded-2xl p-5 flex flex-col gap-4">
+          <div class="grid grid-cols-2 gap-4">
+            
+            <!-- Surface Frost Mode -->
+            <div class="flex flex-col gap-2">
+              <div class="flex justify-between items-center text-xs text-slate-300 font-semibold">
+                <span>Crystal Texture</span>
+                <span id="hubFrostLabel" class="text-cyan-400 font-mono">Smooth Glass</span>
+              </div>
+              <div class="grid grid-cols-2 gap-2 bg-slate-950/80 p-1 rounded-xl border border-slate-800">
+                <button id="hubFrostSmooth" class="py-1.5 px-3 rounded-lg text-xs font-bold bg-cyan-500/25 text-cyan-300 border border-cyan-500/50 transition">Smooth</button>
+                <button id="hubFrostHard" class="py-1.5 px-3 rounded-lg text-xs font-bold text-slate-400 hover:text-white transition">Hard Crystal</button>
+              </div>
+            </div>
+
+            <!-- Dynamic Companion Size -->
+            <div class="flex flex-col gap-2">
+              <div class="flex justify-between items-center text-xs text-slate-300 font-semibold">
+                <span>Companion Sizing</span>
+                <span id="hubSizeLabel" class="text-cyan-400 font-mono font-bold">200px</span>
+              </div>
+              <div class="flex items-center gap-3 bg-slate-950/80 p-2 rounded-xl border border-slate-800">
+                <input type="range" id="hubSizeSlider" min="150" max="400" step="5" value="200" class="w-full cursor-pointer" />
+              </div>
+            </div>
+
+          </div>
+
+          <div class="h-px bg-slate-800 my-1"></div>
+
+          <!-- Quick Action Buttons -->
+          <div class="grid grid-cols-3 gap-3 text-xs font-medium">
+            <button id="btnHubStandby" class="py-2 px-3 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700/80 transition flex items-center justify-center gap-2">
+              <span class="w-2 h-2 rounded-full bg-cyan-400"></span>
+              <span id="hubStandbyText">Standby Mode</span>
+            </button>
+            <button id="btnHubMute" class="py-2 px-3 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700/80 transition flex items-center justify-center gap-2">
+              <span class="w-2 h-2 rounded-full bg-emerald-400"></span>
+              <span id="hubMuteText">Mute Microphone</span>
+            </button>
+            <button id="btnHubExit" class="py-2 px-3 rounded-xl bg-rose-500/15 hover:bg-rose-500/30 text-rose-300 hover:text-white border border-rose-500/40 transition font-bold flex items-center justify-center gap-2">
+              <span>Terminate ROSY</span>
+            </button>
+          </div>
+        </div>
+
+      </div>
+
+    </section>
+
+    <!-- TAB 2: Tri-Tier Memory Management -->
+    <section id="paneMemory" class="hub-pane hidden grid grid-cols-1 lg:grid-cols-12 gap-6">
+      
+      <!-- Left Column: SQL Deterministic Profile & Facts (7 Cols) -->
+      <div class="lg:col-span-7 flex flex-col gap-5">
+        <div class="glass-card rounded-2xl p-5 flex flex-col gap-4">
+          <div class="flex items-center justify-between pb-3 border-b border-slate-800">
+            <div>
+              <h2 class="text-sm font-bold text-white">Tier 1: SQL Relational Memory & Profile</h2>
+              <p class="text-[11px] text-slate-400">Deterministic user identity, verified facts, and preferences stored in SQLite.</p>
+            </div>
+            <button id="btnRefreshFacts" class="text-xs px-2.5 py-1 rounded-lg bg-slate-800 text-slate-300 border border-slate-700 hover:text-white transition">Refresh Facts</button>
+          </div>
+
+          <!-- Stored Facts Table -->
+          <div class="overflow-x-auto max-h-[300px] overflow-y-auto pr-1">
+            <table class="w-full text-left text-xs">
+              <thead class="text-[10px] uppercase font-bold text-slate-500 border-b border-slate-800">
+                <tr>
+                  <th class="py-2 px-2">Category</th>
+                  <th class="py-2 px-2">Key</th>
+                  <th class="py-2 px-2">Fact Value</th>
+                  <th class="py-2 px-2 text-center">Score</th>
+                  <th class="py-2 px-2 text-right">Action</th>
+                </tr>
+              </thead>
+              <tbody id="factsTableBody" class="divide-y divide-slate-800/60 font-mono">
+                <tr><td colspan="5" class="py-4 text-center text-slate-500 italic">Loading stored facts...</td></tr>
+              </tbody>
+            </table>
+          </div>
+
+          <div class="h-px bg-slate-800 my-1"></div>
+
+          <!-- Add Fact Form -->
+          <div class="flex flex-col gap-2.5">
+            <span class="text-xs font-semibold text-slate-300">Inject Deterministic Fact</span>
+            <div class="grid grid-cols-1 md:grid-cols-3 gap-2 text-xs">
+              <input type="text" id="inputFactKey" placeholder="Key (e.g. favorite_color)" class="glass-input py-1.5 px-3 rounded-lg" />
+              <input type="text" id="inputFactValue" placeholder="Value (e.g. crimson_red)" class="glass-input py-1.5 px-3 rounded-lg" />
+              <select id="selectFactCategory" class="glass-input py-1.5 px-3 rounded-lg">
+                <option value="user_preferences">user_preferences</option>
+                <option value="work_context">work_context</option>
+                <option value="system_rules">system_rules</option>
+              </select>
+            </div>
+            <button id="btnAddFact" class="py-2 px-4 rounded-xl bg-gradient-to-r from-cyan-600 to-blue-600 hover:from-cyan-500 hover:to-blue-500 text-white font-medium text-xs transition">Save Fact to SQL Memory</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Right Column: Vector Store Semantic Search & Memory Bank (5 Cols) -->
+      <div class="lg:col-span-5 flex flex-col gap-5">
+        
+        <!-- Vector Store Semantic Search Tester -->
+        <div class="glass-card rounded-2xl p-5 flex flex-col gap-3">
+          <div>
+            <h2 class="text-sm font-bold text-white">Tier 2: Semantic Vector Search (ChromaDB)</h2>
+            <p class="text-[11px] text-slate-400">Cosine similarity retrieval across embedded conversational memories.</p>
+          </div>
+          <div class="flex gap-2">
+            <input type="text" id="inputVectorQuery" placeholder="Query semantic memory..." class="glass-input flex-1 py-1.5 px-3 rounded-lg text-xs" />
+            <button id="btnSearchVector" class="py-1.5 px-3.5 rounded-lg bg-cyan-600 hover:bg-cyan-500 text-white text-xs font-medium transition">Search</button>
+          </div>
+          <div id="vectorSearchResults" class="flex flex-col gap-2 max-h-[220px] overflow-y-auto pr-1 text-xs">
+            <div class="text-slate-600 italic text-center py-4">Enter a query to test ChromaDB cosine similarity ranking.</div>
+          </div>
+        </div>
+
+        <!-- Tier 3 Memory Bank Info -->
+        <div class="glass-card rounded-2xl p-4 flex flex-col gap-2 text-xs">
+          <div class="font-semibold text-slate-300">Tier 3: Episodic Memory Bank</div>
+          <p class="text-[11px] text-slate-400 leading-relaxed">
+            Multi-session distilled learnings are synthesized asynchronously upon session close. Injected automatically into Turn-1 context blocks.
+          </p>
+        </div>
+
+      </div>
+
+    </section>
+
+    <!-- TAB 3: Vision & Perception -->
+    <section id="paneVision" class="hub-pane hidden grid grid-cols-1 lg:grid-cols-12 gap-6">
+      <div class="lg:col-span-6 flex flex-col gap-4">
+        <div class="glass-card rounded-2xl p-5 flex flex-col gap-4">
+          <div class="flex items-center justify-between">
+            <h2 class="text-sm font-bold text-white">Visual Stream Viewport</h2>
+            <span id="visionActiveBadge" class="hidden px-2 py-0.5 rounded bg-cyan-950 text-cyan-300 border border-cyan-800 text-[10px] font-mono">Stream Active</span>
+          </div>
+          <div class="relative w-full aspect-video rounded-xl bg-slate-950 border border-slate-800 overflow-hidden flex items-center justify-center shadow-inner">
+            <video id="videoPreview" autoplay playsinline muted class="w-full h-full object-cover hidden"></video>
+            <div id="videoPlaceholder" class="flex flex-col items-center justify-center text-slate-600 gap-2 p-4 text-center">
+              <svg class="w-8 h-8 text-slate-700" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M15 10l4.553-2.276A1 1 0 0121 8.618v6.764a1 1 0 01-1.447.894L15 14M5 18h8a2 2 0 002-2V8a2 2 0 00-2-2H5a2 2 0 00-2 2v8a2 2 0 002 2z"></path></svg>
+              <span class="text-xs">Camera & Screen Share Offline</span>
+            </div>
+            <div id="shutterFlash" class="absolute inset-0 bg-white pointer-events-none opacity-0"></div>
+          </div>
+          <canvas id="visionCanvas" class="hidden"></canvas>
+          <div class="grid grid-cols-2 gap-2 text-xs">
+            <button id="toggleCameraBtn" class="py-2.5 px-3 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700/80 transition flex items-center justify-center gap-1.5">
+              <span id="cameraBtnText">Enable Camera</span>
+            </button>
+            <button id="toggleScreenBtn" class="py-2.5 px-3 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700/80 transition flex items-center justify-center gap-1.5">
+              <span id="screenBtnText">Share Screen</span>
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <div class="lg:col-span-6 flex flex-col gap-4">
+        <div class="glass-card rounded-2xl p-5 flex flex-col gap-3 text-xs">
+          <h3 class="font-bold text-white text-sm">Vision Pipeline Directives</h3>
+          <p class="text-slate-400 text-xs leading-relaxed">
+            Multimodal frames are downsampled dynamically to max 1024x1024 at JPEG quality 0.7 to preserve real-time streaming bandwidth while maximizing OCR and spatial comprehension for Gemini 2.5 Flash.
+          </p>
+          <div class="flex items-center justify-between text-[11px] font-mono bg-slate-950 p-2.5 rounded-xl border border-slate-800">
+            <span class="text-slate-400">Total Frames Sent:</span>
+            <span id="frameCounter" class="text-cyan-400 font-bold">0 frames</span>
+          </div>
+          <div class="flex items-center gap-2">
+            <select id="visionModeSelect" class="glass-input py-2 px-3 rounded-lg text-xs flex-1">
+              <option value="snapshot">Snapshot Mode (On Demand)</option>
+              <option value="stream">Continuous Stream (1 FPS)</option>
+            </select>
+            <button id="inspectFrameBtn" class="py-2 px-4 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white font-medium text-xs transition disabled:opacity-40" disabled>Capture Snapshot</button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- TAB 4: Computer Use & Actuation -->
+    <section id="paneComputer" class="hub-pane hidden grid grid-cols-1 lg:grid-cols-12 gap-6">
+      <div class="lg:col-span-8 flex flex-col gap-4">
+        <div class="glass-card rounded-2xl p-5 flex flex-col gap-3">
+          <div class="flex items-center justify-between">
+            <h2 class="text-sm font-bold text-white">Autonomous Chromium & Desktop Actuation</h2>
+            <div id="computerActiveBadge" class="hidden items-center gap-1.5 px-2.5 py-1 rounded-md bg-black/70 border border-cyan-500/40 text-[10px] text-cyan-300 font-mono">
+              <span id="computerModeLabel">Chromium 1280x850 • Live</span>
+            </div>
+          </div>
+          <div class="relative w-full aspect-video rounded-xl bg-slate-950 border border-slate-800 overflow-hidden flex items-center justify-center shadow-inner">
+            <img id="browserPreview" class="w-full h-full object-contain hidden" alt="Browser Viewport Snapshot" />
+            <div id="browserPlaceholder" class="flex flex-col items-center justify-center text-slate-600 gap-2 p-4 text-center">
+              <svg class="w-8 h-8 text-slate-700" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M9.75 17L9 20l-1 1h8l-1-1-.75-3M3 13h18M5 17h14a2 2 0 002-2V5a2 2 0 00-2-2H5a2 2 0 00-2 2v10a2 2 0 002 2z"></path></svg>
+              <span class="text-xs">Computer Actuation Viewport Ready</span>
+            </div>
+          </div>
+          <div class="flex items-center justify-between text-xs font-mono text-slate-400">
+            <span id="activeAppStatus">System: Hands & Eyes Nominal</span>
+            <span class="text-slate-500">Fast-Path CDP Actuation</span>
+          </div>
+        </div>
+      </div>
+
+      <div class="lg:col-span-4 flex flex-col gap-4">
+        <div class="glass-card rounded-2xl p-4 flex flex-col gap-3 text-xs">
+          <h3 class="font-bold text-white text-sm">Security Guardrails</h3>
+          <p class="text-slate-400 text-xs leading-relaxed">
+            All irreversible operations (closing external tabs, clearing state, modifying storage) are intercepted by the Two-Tier Security Permission Guard.
+          </p>
+          <div class="p-3 bg-slate-950 rounded-xl border border-slate-800 text-[11px] font-mono text-slate-300 flex flex-col gap-1.5">
+            <div>Mode: Voice + UI Dialog</div>
+            <div>Countdown: 35s Auto-Abort</div>
+            <div>Isolation: Guest Profile</div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- TAB 5: Speech & Telemetry -->
+    <section id="paneTelemetry" class="hub-pane hidden grid grid-cols-1 lg:grid-cols-12 gap-6">
+      <div class="lg:col-span-7 flex flex-col gap-4">
+        <div class="glass-card rounded-2xl p-5 flex flex-col flex-1 min-h-[460px]">
+          <div class="flex items-center justify-between pb-3 border-b border-slate-800">
+            <h2 class="text-sm font-semibold text-slate-200 flex items-center gap-2">
+              <span class="w-2 h-2 rounded-full bg-emerald-400"></span>
+              Real-Time Speech Stream
+            </h2>
+            <span class="text-xs text-slate-500" id="messageCount">0 turns</span>
+          </div>
+          <div id="transcriptFeed" class="flex-1 overflow-y-auto py-4 space-y-4 max-h-[440px] pr-2">
+            <div class="text-center text-xs text-slate-500 py-12">
+              Listening for conversation with <strong class="text-cyan-400 font-semibold">ROSY</strong>... Spoken transcripts sync here in real time.
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="lg:col-span-5 flex flex-col gap-4">
+        <div class="glass-card rounded-2xl p-5 flex flex-col">
+          <h3 class="text-xs font-semibold uppercase tracking-wider text-slate-400 mb-3 flex items-center gap-2">
+            Active Tool Dispatches & Telemetry
+          </h3>
+          <div id="actionFeed" class="text-xs text-slate-400 space-y-2 max-h-56 overflow-y-auto">
+            <div class="text-slate-600 italic">No tools dispatched yet. Tools trigger non-blockingly while audio streams.</div>
+          </div>
+        </div>
+
+        <div class="glass-card rounded-2xl p-4 flex flex-col gap-2 text-xs font-mono">
+          <div class="font-semibold text-slate-300 font-sans">System Diagnostics</div>
+          <div id="systemStatsBox" class="text-slate-400 text-[11px] flex flex-col gap-1">
+            <div>Model: gemini-2.5-flash</div>
+            <div>Voice: Aoede (24kHz PCM)</div>
+            <div>AudioWorklet: 16kHz Linear PCM</div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- TAB 6: MCP Integrations (User-Friendly App & Tool Connections) -->
+    <section id="paneMcp" class="hub-pane hidden grid grid-cols-1 lg:grid-cols-12 gap-6">
+      <!-- Left: One-Click App Connections + Collapsible Advanced Custom Setup (5 Cols) -->
+      <div class="lg:col-span-5 glass-card rounded-2xl p-6 flex flex-col gap-4">
+        <div>
+          <h2 class="text-sm font-bold text-cyan-300 uppercase tracking-wider">Connect Apps &amp; Tools</h2>
+          <p class="text-[11px] text-slate-300/80 mt-0.5">Choose an app below to connect in one click so ROSY can use it for you.</p>
+        </div>
+
+        <!-- One-Click Popular Integrations (User-Friendly, Zero Jargon) -->
+        <div class="space-y-2.5 text-xs">
+          <div class="glass-subcard rounded-xl p-3.5 flex items-center justify-between gap-3">
+            <div>
+              <div class="font-semibold text-white">Local Files &amp; Folders</div>
+              <div class="text-[11px] text-slate-300/75">Let ROSY read and organize files in your user folder.</div>
+            </div>
+            <button type="button" onclick="quickConnectApp('filesystem')" class="shrink-0 px-3 py-1.5 rounded-lg bg-cyan-500/20 hover:bg-cyan-500/35 border border-cyan-400/40 text-cyan-200 font-semibold text-[11px] transition">Connect</button>
+          </div>
+
+          <div class="glass-subcard rounded-xl p-3.5 flex items-center justify-between gap-3">
+            <div>
+              <div class="font-semibold text-white">Web Page Reader</div>
+              <div class="text-[11px] text-slate-300/75">Fetch and summarize live web pages directly.</div>
+            </div>
+            <button type="button" onclick="quickConnectApp('fetch')" class="shrink-0 px-3 py-1.5 rounded-lg bg-cyan-500/20 hover:bg-cyan-500/35 border border-cyan-400/40 text-cyan-200 font-semibold text-[11px] transition">Connect</button>
+          </div>
+
+          <div class="glass-subcard rounded-xl p-3.5 flex flex-col gap-2">
+            <div class="flex items-center justify-between gap-3">
+              <div>
+                <div class="font-semibold text-white">GitHub</div>
+                <div class="text-[11px] text-slate-300/75">Search repositories, issues, and pull requests.</div>
+              </div>
+              <button type="button" onclick="quickConnectGithub()" class="shrink-0 px-3 py-1.5 rounded-lg bg-cyan-500/20 hover:bg-cyan-500/35 border border-cyan-400/40 text-cyan-200 font-semibold text-[11px] transition">Connect</button>
+            </div>
+            <input id="quickGithubToken" type="password" placeholder="Paste your GitHub Personal Access Token" class="glass-input w-full px-3 py-1.5 rounded-lg text-[11px]" />
+          </div>
+        </div>
+
+        <div id="mcpFormFeedback" class="hidden px-3 py-2 rounded-xl text-[11px] font-medium"></div>
+
+        <!-- Collapsible Advanced Custom Setup -->
+        <details class="glass-subcard rounded-xl p-3.5 text-xs">
+          <summary class="cursor-pointer font-semibold text-slate-300 hover:text-white select-none">Advanced: Custom App or URL Connection</summary>
+          <div class="space-y-3 mt-3 pt-3 border-t border-white/10">
+            <div>
+              <label class="block text-[11px] text-slate-300/80 mb-1">Integration Name</label>
+              <input id="mcpServerName" type="text" placeholder="e.g. my-notes, notion" class="glass-input w-full px-3 py-2 rounded-xl text-xs" />
+            </div>
+
+            <div>
+              <label class="block text-[11px] text-slate-300/80 mb-1">Connection Mode</label>
+              <select id="mcpTransport" onchange="toggleMcpTransportFields()" class="glass-input w-full px-3 py-2 rounded-xl text-xs">
+                <option value="stdio">Local App Command</option>
+                <option value="http">Web / Remote URL</option>
+              </select>
+            </div>
+
+            <div id="mcpStdioFields" class="space-y-2.5">
+              <div>
+                <label class="block text-[11px] text-slate-300/80 mb-1">Program</label>
+                <input id="mcpCommand" type="text" placeholder="e.g. npx or python" class="glass-input w-full px-3 py-2 rounded-xl font-mono text-xs" />
+              </div>
+              <div>
+                <label class="block text-[11px] text-slate-300/80 mb-1">Options</label>
+                <input id="mcpArgs" type="text" placeholder="e.g. -y @modelcontextprotocol/server-filesystem C:\Users" class="glass-input w-full px-3 py-2 rounded-xl font-mono text-xs" />
+              </div>
+              <div>
+                <label class="block text-[11px] text-slate-300/80 mb-1">API Keys / Secrets (Optional JSON)</label>
+                <textarea id="mcpEnv" rows="2" placeholder='{"API_KEY": "..."}' class="glass-input w-full px-3 py-2 rounded-xl font-mono text-[11px]"></textarea>
+              </div>
+            </div>
+
+            <div id="mcpHttpFields" class="space-y-2.5 hidden">
+              <div>
+                <label class="block text-[11px] text-slate-300/80 mb-1">Endpoint URL</label>
+                <input id="mcpUrl" type="text" placeholder="https://localhost:3001/mcp" class="glass-input w-full px-3 py-2 rounded-xl font-mono text-xs" />
+              </div>
+              <div>
+                <label class="block text-[11px] text-slate-300/80 mb-1">Auth Headers (Optional JSON)</label>
+                <textarea id="mcpHeaders" rows="2" placeholder='{"Authorization": "Bearer ..."}' class="glass-input w-full px-3 py-2 rounded-xl font-mono text-[11px]"></textarea>
+              </div>
+            </div>
+
+            <button id="btnSaveMcpServer" onclick="saveMcpServer()" class="w-full py-2 px-4 rounded-xl bg-gradient-to-r from-cyan-500 to-blue-600 hover:from-cyan-400 hover:to-blue-500 text-white font-semibold text-xs shadow-lg shadow-cyan-500/20 transition">
+              Save &amp; Connect
+            </button>
+          </div>
+        </details>
+      </div>
+
+      <!-- Right: Connected Integrations & Available Capabilities (7 Cols) -->
+      <div class="lg:col-span-7 glass-card rounded-2xl p-6 flex flex-col gap-4">
+        <div class="flex items-center justify-between border-b border-white/10 pb-3">
+          <div>
+            <h2 class="text-sm font-bold text-slate-100 uppercase tracking-wider">Connected Apps &amp; Capabilities</h2>
+            <p id="mcpSummaryText" class="text-[11px] text-slate-300/80 mt-0.5">Loading connected apps...</p>
+          </div>
+          <button onclick="loadMcpServers()" class="glass-pill px-3 py-1.5 rounded-lg text-xs font-medium text-cyan-300 hover:text-white transition">
+            Refresh
+          </button>
+        </div>
+
+        <div id="mcpServersList" class="space-y-3 max-h-[520px] overflow-y-auto pr-1">
+          <div class="text-xs text-slate-400 py-8 text-center">No apps connected yet. Pick a 1-click app on the left to get started.</div>
+        </div>
+      </div>
+    </section>
+
+  </main>
+
+  <!-- Security Permission Confirmation Modal -->
+  <div id="permissionModal" class="fixed inset-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-xl hidden">
+    <div class="relative w-full max-w-md mx-4 p-6 rounded-2xl bg-slate-900/90 backdrop-blur-2xl border border-cyan-500/40 shadow-[0_8px_32px_0_rgba(0,240,255,0.25)] text-slate-100">
+      <div class="flex items-center justify-between mb-4">
+        <div class="flex items-center gap-3">
+          <div class="w-9 h-9 rounded-xl bg-cyan-500/10 border border-cyan-400/30 flex items-center justify-center text-cyan-400">
+            <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z"/></svg>
+          </div>
+          <div>
+            <h3 class="text-xs font-bold uppercase tracking-wider text-cyan-300">Security Authorization Required</h3>
+            <span id="permActionName" class="text-[11px] font-mono text-slate-400">Action: browser_close</span>
+          </div>
+        </div>
+        <span id="permCountdown" class="text-xs font-mono px-2.5 py-1 rounded-lg bg-slate-800 text-cyan-300 border border-cyan-500/30">35s</span>
+      </div>
+      <div class="bg-black/40 rounded-xl p-4 border border-white/10 mb-4">
+        <p id="permDescription" class="text-xs text-slate-200 font-medium leading-relaxed">ROSY is requesting permission to execute an irreversible action.</p>
+        <div id="permDetails" class="mt-2 text-[11px] text-cyan-200/70 font-mono break-all hidden"></div>
+      </div>
+      <div class="grid grid-cols-2 gap-3.5">
+        <button id="btnDenyPerm" class="py-2.5 px-4 rounded-xl bg-white/5 hover:bg-rose-500/20 text-rose-300 border border-white/10 font-medium text-xs transition">Cancel</button>
+        <button id="btnApprovePerm" class="py-2.5 px-4 rounded-xl bg-gradient-to-r from-cyan-500 to-blue-600 text-white font-semibold text-xs transition">Proceed</button>
+      </div>
+    </div>
+  </div>
+
+  <script src="/public/pcm-player.js"></script>
+  <script src="/companion.js"></script>
+  <script src="/main.js"></script>
+
+  <!-- Interactive Hub Controller & Live 3D Crystal Rose Engine -->
+  <script>
+    // Tab Navigation Controller
+    const tabs = [
+      { btn: "navTabVisuals", pane: "paneVisuals" },
+      { btn: "navTabMemory", pane: "paneMemory" },
+      { btn: "navTabVision", pane: "paneVision" },
+      { btn: "navTabComputer", pane: "paneComputer" },
+      { btn: "navTabMcp", pane: "paneMcp" },
+      { btn: "navTabTelemetry", pane: "paneTelemetry" },
+    ];
+
+    tabs.forEach(({ btn, pane }) => {
+      const bEl = document.getElementById(btn);
+      if (bEl) {
+        bEl.addEventListener("click", () => {
+          tabs.forEach(t => {
+            const p = document.getElementById(t.pane);
+            const b = document.getElementById(t.btn);
+            if (p) p.classList.add("hidden");
+            if (b) {
+              b.className = "hub-tab whitespace-nowrap py-1.5 px-4 rounded-full text-xs font-medium text-slate-300/85 hover:text-white hover:bg-white/10 transition-all";
+            }
+          });
+          const activePane = document.getElementById(pane);
+          if (activePane) activePane.classList.remove("hidden");
+          bEl.className = "hub-tab whitespace-nowrap py-1.5 px-4 rounded-full text-xs font-semibold text-white bg-white/15 border border-white/25 shadow-[0_2px_14px_rgba(56,189,248,0.22),inset_0_1px_0_rgba(255,255,255,0.25)] transition-all";
+          if (pane === "paneMemory") loadMemoryFacts();
+          if (pane === "paneMcp") loadMcpServers();
+        });
+      }
+    });
+
+    // Helper: Call Desktop Widget JS if running in Electron
+    function syncToCompanion(code) {
+      if (window.electronAPI && window.electronAPI.eval_widget_js) {
+        window.electronAPI.eval_widget_js(code);
+      }
+    }
+
+    // Live Color Swatch Controller
+    document.querySelectorAll(".settings-color-swatch").forEach(btn => {
+      btn.addEventListener("click", () => {
+        const hex = btn.getAttribute("data-color");
+        const name = btn.getAttribute("data-name");
+        document.getElementById("previewPaletteLabel").textContent = name;
+        if (window.setColorTheme) window.setColorTheme(hex);
+        syncToCompanion(`window.setColorTheme('${hex}')`);
+        if (window.electronAPI && window.electronAPI.notify_state_update) {
+          window.electronAPI.notify_state_update({ tint: hex, adaptiveColor: false });
+        }
+        isHubAdaptive = false;
+        const btnAd = document.getElementById("btnAdaptiveToggle");
+        if (btnAd) {
+          btnAd.textContent = "Auto Mood: Off";
+          btnAd.className = "text-[10px] px-2 py-0.5 rounded bg-slate-800 text-slate-400 border border-slate-700 hover:text-white transition font-bold";
+        }
+        document.querySelectorAll(".settings-color-swatch").forEach(b => {
+          b.classList.remove("border-cyan-500/80", "shadow-[0_0_12px_rgba(56,189,248,0.2)]");
+          b.classList.add("border-slate-800");
+        });
+        btn.classList.remove("border-slate-800");
+        btn.classList.add("border-cyan-500/80", "shadow-[0_0_12px_rgba(56,189,248,0.2)]");
+      });
+    });
+
+    // Frost Mode
+    document.getElementById("hubFrostSmooth").addEventListener("click", () => {
+      if (window.setFrostMode) window.setFrostMode("smooth");
+      syncToCompanion("window.setFrostMode('smooth')");
+      document.getElementById("hubFrostLabel").textContent = "Smooth Glass";
+      document.getElementById("hubFrostSmooth").className = "py-1.5 px-3 rounded-lg text-xs font-bold bg-cyan-500/25 text-cyan-300 border border-cyan-500/50 transition";
+      document.getElementById("hubFrostHard").className = "py-1.5 px-3 rounded-lg text-xs font-bold text-slate-400 hover:text-white transition";
+    });
+
+    document.getElementById("hubFrostHard").addEventListener("click", () => {
+      if (window.setFrostMode) window.setFrostMode("hard");
+      syncToCompanion("window.setFrostMode('hard')");
+      document.getElementById("hubFrostLabel").textContent = "Hard Crystal";
+      document.getElementById("hubFrostHard").className = "py-1.5 px-3 rounded-lg text-xs font-bold bg-cyan-500/25 text-cyan-300 border border-cyan-500/50 transition";
+      document.getElementById("hubFrostSmooth").className = "py-1.5 px-3 rounded-lg text-xs font-bold text-slate-400 hover:text-white transition";
+    });
+
+    // Companion Size Slider
+    const hubSizeSlider = document.getElementById("hubSizeSlider");
+    const hubSizeLabel = document.getElementById("hubSizeLabel");
+    hubSizeSlider.addEventListener("input", (e) => {
+      const val = parseInt(e.target.value);
+      hubSizeLabel.textContent = `${val}px`;
+    });
+    hubSizeSlider.addEventListener("change", (e) => {
+      const val = parseInt(e.target.value);
+      if (window.electronAPI && window.electronAPI.set_widget_size) {
+        window.electronAPI.set_widget_size(val);
+      }
+      syncToCompanion(`if (window.rosyVisualEngine && window.rosyVisualEngine.setScale) window.rosyVisualEngine.setScale(${val});`);
+    });
+
+    // Quick Action: Standby
+    document.getElementById("btnHubStandby").addEventListener("click", async () => {
+      if (window.electronAPI && window.electronAPI.toggle_standby) {
+        const isStandby = await window.electronAPI.toggle_standby();
+        document.getElementById("hubStandbyText").textContent = isStandby ? "Wake Up" : "Standby Mode";
+        const dot = document.querySelector("#btnHubStandby span:first-child");
+        if (dot) dot.className = `w-2 h-2 rounded-full ${isStandby ? 'bg-indigo-400' : 'bg-cyan-400'}`;
+      }
+    });
+
+    // Quick Action: Mute Microphone
+    const btnHubMuteEl = document.getElementById("btnHubMute");
+    if (btnHubMuteEl) {
+      btnHubMuteEl.addEventListener("click", async () => {
+        if (window.electronAPI && window.electronAPI.toggle_mute) {
+          const isMuted = await window.electronAPI.toggle_mute();
+          document.getElementById("hubMuteText").textContent = isMuted ? "Unmute Microphone" : "Mute Microphone";
+          const dot = document.querySelector("#btnHubMute span:first-child");
+          if (dot) dot.className = `w-2 h-2 rounded-full ${isMuted ? 'bg-amber-400' : 'bg-emerald-400'}`;
+        }
+      });
+    }
+
+    // Adaptive Auto-Mood Toggle in Settings
+    let isHubAdaptive = true;
+    const btnAdaptive = document.getElementById("btnAdaptiveToggle");
+    if (btnAdaptive) {
+      btnAdaptive.addEventListener("click", () => {
+        isHubAdaptive = !isHubAdaptive;
+        btnAdaptive.textContent = isHubAdaptive ? "Auto Mood: On" : "Auto Mood: Off";
+        btnAdaptive.className = isHubAdaptive
+          ? "text-[10px] px-2 py-0.5 rounded bg-cyan-950 text-cyan-300 border border-cyan-800/80 hover:bg-cyan-900 transition font-bold"
+          : "text-[10px] px-2 py-0.5 rounded bg-slate-800 text-slate-400 border border-slate-700 hover:text-white transition font-bold";
+        syncToCompanion("window.toggleAdaptiveColor()");
+      });
+    }
+
+    // Quick Action: Terminate
+    document.getElementById("btnHubExit").addEventListener("click", () => {
+      if (window.electronAPI && window.electronAPI.exit_app) {
+        window.electronAPI.exit_app();
+      }
+    });
+
+    // Real-Time State Synchronization across all Electron Windows
+    function applyStateToSettings(s) {
+      if (!s) return;
+      if (s.size) {
+        hubSizeSlider.value = s.size;
+        hubSizeLabel.textContent = `${s.size}px`;
+      }
+      if (s.frost === 'hard') {
+        document.getElementById("hubFrostLabel").textContent = "Hard Crystal";
+        document.getElementById("hubFrostHard").className = "py-1.5 px-3 rounded-lg text-xs font-bold bg-cyan-500/25 text-cyan-300 border border-cyan-500/50 transition";
+        document.getElementById("hubFrostSmooth").className = "py-1.5 px-3 rounded-lg text-xs font-bold text-slate-400 hover:text-white transition";
+      } else if (s.frost === 'smooth') {
+        document.getElementById("hubFrostLabel").textContent = "Smooth Glass";
+        document.getElementById("hubFrostSmooth").className = "py-1.5 px-3 rounded-lg text-xs font-bold bg-cyan-500/25 text-cyan-300 border border-cyan-500/50 transition";
+        document.getElementById("hubFrostHard").className = "py-1.5 px-3 rounded-lg text-xs font-bold text-slate-400 hover:text-white transition";
+      }
+      if (typeof s.adaptiveColor !== 'undefined') {
+        isHubAdaptive = Boolean(s.adaptiveColor);
+        const btnAd = document.getElementById("btnAdaptiveToggle");
+        if (btnAd) {
+          btnAd.textContent = isHubAdaptive ? "Auto Mood: On" : "Auto Mood: Off";
+          btnAd.className = isHubAdaptive
+            ? "text-[10px] px-2 py-0.5 rounded bg-cyan-950 text-cyan-300 border border-cyan-800/80 hover:bg-cyan-900 transition font-bold"
+            : "text-[10px] px-2 py-0.5 rounded bg-slate-800 text-slate-400 border border-slate-700 hover:text-white transition font-bold";
+        }
+      }
+      if (s.tint) {
+        const targetBtn = document.querySelector(`.settings-color-swatch[data-color="${s.tint}"]`);
+        if (targetBtn) {
+          document.getElementById("previewPaletteLabel").textContent = targetBtn.getAttribute("data-name") || s.tint;
+          if (window.setColorTheme) window.setColorTheme(s.tint);
+          document.querySelectorAll(".settings-color-swatch").forEach(b => {
+            b.classList.remove("border-cyan-500/80", "shadow-[0_0_12px_rgba(56,189,248,0.2)]");
+            b.classList.add("border-slate-800");
+          });
+          targetBtn.classList.remove("border-slate-800");
+          targetBtn.classList.add("border-cyan-500/80", "shadow-[0_0_12px_rgba(56,189,248,0.2)]");
+        }
+      }
+      if (typeof s.isMuted !== 'undefined') {
+        const muteText = document.getElementById("hubMuteText");
+        if (muteText) muteText.textContent = s.isMuted ? "Unmute Microphone" : "Mute Microphone";
+        const dot = document.querySelector("#btnHubMute span:first-child");
+        if (dot) dot.className = `w-2 h-2 rounded-full ${s.isMuted ? 'bg-amber-400' : 'bg-emerald-400'}`;
+      }
+      if (typeof s.isStandby !== 'undefined') {
+        const standbyText = document.getElementById("hubStandbyText");
+        if (standbyText) standbyText.textContent = s.isStandby ? "Wake Up" : "Standby Mode";
+        const dot = document.querySelector("#btnHubStandby span:first-child");
+        if (dot) dot.className = `w-2 h-2 rounded-full ${s.isStandby ? 'bg-indigo-400' : 'bg-cyan-400'}`;
+      }
+    }
+
+    if (window.electronAPI && window.electronAPI.on_state_sync) {
+      window.electronAPI.on_state_sync((s) => {
+        applyStateToSettings(s);
+      });
+    }
+
+    async function syncInitialSettingsState() {
+      if (window.electronAPI && window.electronAPI.get_companion_state) {
+        try {
+          const s = await window.electronAPI.get_companion_state();
+          applyStateToSettings(s);
+        } catch (_) {}
+      }
+    }
+    window.addEventListener("DOMContentLoaded", syncInitialSettingsState);
+    window.addEventListener("focus", syncInitialSettingsState);
+
+    // Live System Diagnostics AJAX from /api/system/stats
+    async function updateSystemDiagnostics() {
+      try {
+        const res = await fetch("/api/system/stats");
+        const stats = await res.json();
+        const box = document.getElementById("systemStatsBox");
+        if (box && stats) {
+          const cleanModel = String(stats.model || 'gemini-3.1-flash-live-preview').split(' ')[0].replace(/['",]/g, '');
+          box.innerHTML = `
+            <div>Model: <span class="text-cyan-300 font-semibold">${cleanModel}</span></div>
+            <div>Voice: ${stats.voice || 'Aoede'} (24kHz PCM) • AudioWorklet: 16kHz Linear PCM</div>
+            <div>ROSY Process: <span class="text-emerald-400 font-semibold">${stats.rosy_memory_mb || '118'} MB RAM</span> • <span class="text-emerald-400 font-semibold">${stats.rosy_cpu_percent || '0.5'}% CPU</span></div>
+            <div>Host Laptop: ${stats.cpu_percent || 0}% CPU • ${stats.memory_percent || 0}% Total RAM</div>
+            <div>Active Tools: ${stats.tools_count || 33} loaded</div>
+          `;
+        }
+      } catch (_) {}
+    }
+    setInterval(updateSystemDiagnostics, 5000);
+    updateSystemDiagnostics();
+
+    // =========================================================================
+    // Tier 1 & Tier 2 Memory Management AJAX
+    // =========================================================================
+    async function loadMemoryFacts() {
+      const tbody = document.getElementById("factsTableBody");
+      try {
+        const res = await fetch("/api/memory/facts");
+        const data = await res.json();
+        if (data.status === "success" && data.facts && data.facts.length > 0) {
+          tbody.innerHTML = data.facts.map(f => `
+            <tr class="hover:bg-slate-900/60 transition">
+              <td class="py-2 px-2 text-cyan-400">${f.category}</td>
+              <td class="py-2 px-2 text-slate-200 font-semibold">${f.key}</td>
+              <td class="py-2 px-2 text-slate-300">${f.value}</td>
+              <td class="py-2 px-2 text-center text-amber-400">${f.importance}/10</td>
+              <td class="py-2 px-2 text-right">
+                <button onclick="deleteFact('${f.key}')" class="text-rose-400 hover:text-rose-200 text-[10px] font-bold px-2 py-0.5 rounded bg-rose-500/10 hover:bg-rose-500/25 transition">Delete</button>
+              </td>
+            </tr>
+          `).join("");
+        } else {
+          tbody.innerHTML = `<tr><td colspan="5" class="py-4 text-center text-slate-500 italic">No structured facts stored yet. Add one below!</td></tr>`;
+        }
+      } catch (err) {
+        tbody.innerHTML = `<tr><td colspan="5" class="py-4 text-center text-rose-400">Failed to load facts from memory store: ${err.message}</td></tr>`;
+      }
+    }
+
+    async function deleteFact(key) {
+      if (!confirm(`Deactivate fact [${key}] from ROSY's persistent memory?`)) return;
+      try {
+        await fetch(`/api/memory/facts/${encodeURIComponent(key)}`, { method: "DELETE" });
+        loadMemoryFacts();
+      } catch (err) {
+        alert("Failed to delete fact: " + err.message);
+      }
+    }
+
+    document.getElementById("btnAddFact").addEventListener("click", async () => {
+      const key = document.getElementById("inputFactKey").value.trim();
+      const val = document.getElementById("inputFactValue").value.trim();
+      const category = document.getElementById("selectFactCategory").value;
+      if (!key || !val) {
+        alert("Please enter both a Key and Value.");
+        return;
+      }
+      try {
+        const res = await fetch("/api/memory/facts", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ key, value: val, category, importance: 8 })
+        });
+        const data = await res.json();
+        if (data.status === "success") {
+          document.getElementById("inputFactKey").value = "";
+          document.getElementById("inputFactValue").value = "";
+          loadMemoryFacts();
+        } else {
+          alert("Error saving fact: " + data.message);
+        }
+      } catch (err) {
+        alert("Network error: " + err.message);
+      }
+    });
+
+    document.getElementById("btnRefreshFacts").addEventListener("click", loadMemoryFacts);
+
+    // Vector Search
+    document.getElementById("btnSearchVector").addEventListener("click", async () => {
+      const q = document.getElementById("inputVectorQuery").value.trim();
+      const resultsDiv = document.getElementById("vectorSearchResults");
+      if (!q) return;
+      resultsDiv.innerHTML = `<div class="text-slate-500 text-center py-2 font-mono">Querying ChromaDB vector embeddings...</div>`;
+      try {
+        const res = await fetch("/api/memory/search", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ query: q })
+        });
+        const data = await res.json();
+        if (data.results && data.results.length > 0) {
+          resultsDiv.innerHTML = data.results.map((r, i) => `
+            <div class="p-2.5 rounded-xl bg-slate-950 border border-slate-800 flex flex-col gap-1">
+              <div class="flex justify-between items-center text-[10px] text-cyan-400 font-mono">
+                <span>Rank #${i+1} • ${r.category}</span>
+                <span class="text-emerald-400">Score: ${r.similarity}</span>
+              </div>
+              <p class="text-slate-200 text-xs">${r.text}</p>
+            </div>
+          `).join("");
+        } else {
+          resultsDiv.innerHTML = `<div class="text-slate-500 text-center py-3 font-mono">No matching vector embeddings found.</div>`;
+        }
+      } catch (err) {
+        resultsDiv.innerHTML = `<div class="text-rose-400 text-center py-2">Error querying vector store: ${err.message}</div>`;
+      }
+    });
+
+    // =========================================================================
+    // MCP Integrations Management AJAX (Settings Window)
+    // =========================================================================
+    function toggleMcpTransportFields() {
+      const mode = document.getElementById("mcpTransport").value;
+      const stdioBox = document.getElementById("mcpStdioFields");
+      const httpBox = document.getElementById("mcpHttpFields");
+      if (mode === "http") {
+        stdioBox.classList.add("hidden");
+        httpBox.classList.remove("hidden");
+      } else {
+        httpBox.classList.add("hidden");
+        stdioBox.classList.remove("hidden");
+      }
+    }
+
+    async function quickConnectApp(preset) {
+      fillMcpPreset(preset);
+      await saveMcpServer();
+    }
+
+    async function quickConnectGithub() {
+      const tok = (document.getElementById("quickGithubToken")?.value || "").trim();
+      if (!tok) {
+        showMcpFeedback("Please paste your GitHub Personal Access Token first.", true);
+        return;
+      }
+      fillMcpPreset("github");
+      document.getElementById("mcpEnv").value = JSON.stringify({ GITHUB_PERSONAL_ACCESS_TOKEN: tok });
+      await saveMcpServer();
+    }
+
+    function fillMcpPreset(preset) {
+      const nameEl = document.getElementById("mcpServerName");
+      const transEl = document.getElementById("mcpTransport");
+      const cmdEl = document.getElementById("mcpCommand");
+      const argsEl = document.getElementById("mcpArgs");
+      const envEl = document.getElementById("mcpEnv");
+      const urlEl = document.getElementById("mcpUrl");
+      if (preset === "filesystem") {
+        nameEl.value = "filesystem";
+        transEl.value = "stdio";
+        cmdEl.value = "npx";
+        argsEl.value = "-y @modelcontextprotocol/server-filesystem C:\\Users";
+        envEl.value = "";
+      } else if (preset === "github") {
+        nameEl.value = "github";
+        transEl.value = "stdio";
+        cmdEl.value = "npx";
+        argsEl.value = "-y @modelcontextprotocol/server-github";
+        envEl.value = '{"GITHUB_PERSONAL_ACCESS_TOKEN": "YOUR_TOKEN_HERE"}';
+      } else if (preset === "fetch") {
+        nameEl.value = "fetch";
+        transEl.value = "stdio";
+        cmdEl.value = "uvx";
+        argsEl.value = "mcp-server-fetch";
+        envEl.value = "";
+      } else if (preset === "http") {
+        nameEl.value = "custom-http";
+        transEl.value = "http";
+        urlEl.value = "http://127.0.0.1:3001/mcp";
+      }
+      toggleMcpTransportFields();
+    }
+
+    function showMcpFeedback(msg, isError) {
+      const box = document.getElementById("mcpFormFeedback");
+      if (!box) return;
+      box.textContent = msg;
+      box.className = isError
+        ? "px-3 py-2 rounded-xl text-[11px] font-medium bg-rose-500/15 border border-rose-500/40 text-rose-300"
+        : "px-3 py-2 rounded-xl text-[11px] font-medium bg-emerald-500/15 border border-emerald-500/40 text-emerald-300";
+      box.classList.remove("hidden");
+    }
+
+    function escapeHtml(str) {
+      return String(str || "").replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
+    }
+
+    async function loadMcpServers() {
+      const listEl = document.getElementById("mcpServersList");
+      const summaryEl = document.getElementById("mcpSummaryText");
+      try {
+        const res = await fetch("/api/mcp/servers");
+        const data = await res.json();
+        const servers = data.servers || [];
+        const connectedCount = servers.filter(s => s.status === "connected" && s.enabled).length;
+        summaryEl.textContent = `${connectedCount} connected server(s) • ${data.enabled_tools_count || 0} active agent tool(s)`;
+
+        if (servers.length === 0) {
+          listEl.innerHTML = `<div class="text-xs text-slate-500 py-8 text-center">No MCP servers configured yet. Add one on the left to expose external tools to ROSY.</div>`;
+          return;
+        }
+
+        listEl.innerHTML = servers.map(srv => {
+          const statusColor = srv.status === "connected"
+            ? "bg-emerald-500/15 text-emerald-300 border-emerald-500/40"
+            : (srv.status === "error" ? "bg-rose-500/15 text-rose-300 border-rose-500/40" : "bg-slate-800 text-slate-400 border-slate-700");
+          const tools = srv.tools || [];
+          const toolsHtml = tools.length > 0
+            ? `<div class="mt-2.5 pt-2.5 border-t border-slate-800/80 flex flex-wrap gap-1.5">${tools.map(t => `<span title="${escapeHtml(t.description)}" class="px-2 py-0.5 rounded-md bg-cyan-500/10 border border-cyan-500/25 text-[10px] font-mono text-cyan-300">${escapeHtml(t.name)}</span>`).join("")}</div>`
+            : `<div class="mt-2 text-[10px] text-slate-500 font-mono">No tools discovered yet.</div>`;
+          const errHtml = srv.last_error
+            ? `<div class="mt-2 px-2.5 py-1.5 rounded-lg bg-rose-950/60 border border-rose-500/30 text-[10px] font-mono text-rose-300 break-all">${escapeHtml(srv.last_error)}</div>`
+            : "";
+
+          return `
+            <div class="glass-subcard p-4 rounded-xl hover:border-cyan-400/40 transition">
+              <div class="flex items-start justify-between gap-3">
+                <div>
+                  <div class="flex items-center gap-2">
+                    <span class="text-xs font-bold text-white">${escapeHtml(srv.name)}</span>
+                    <span class="px-2 py-0.5 rounded-full border text-[9px] font-semibold uppercase ${statusColor}">${srv.status === "connected" ? "Active" : (srv.status === "error" ? "Needs Setup" : "Off")}</span>
+                  </div>
+                </div>
+                <div class="flex items-center gap-1.5 shrink-0">
+                  <button onclick="toggleMcpServer('${escapeHtml(srv.id)}', ${!srv.enabled})" class="px-2.5 py-1 rounded-lg border text-[10px] font-semibold transition ${srv.enabled ? "bg-cyan-500/20 border-cyan-400/40 text-cyan-200" : "bg-white/5 border-white/15 text-slate-400"}">
+                    ${srv.enabled ? "On" : "Off"}
+                  </button>
+                  <button onclick="testMcpServer('${escapeHtml(srv.id)}')" class="glass-pill px-2.5 py-1 rounded-lg text-[10px] font-medium text-slate-200 hover:text-white transition">Reconnect</button>
+                  <button onclick="deleteMcpServer('${escapeHtml(srv.id)}')" class="px-2.5 py-1 rounded-lg bg-rose-500/15 hover:bg-rose-500/25 border border-rose-500/30 text-[10px] font-medium text-rose-300 transition">Remove</button>
+                </div>
+              </div>
+              ${errHtml}
+              ${toolsHtml}
+            </div>
+          `;
+        }).join("");
+      } catch (err) {
+        summaryEl.textContent = "Failed to load MCP servers.";
+      }
+    }
+
+    async function saveMcpServer() {
+      const btn = document.getElementById("btnSaveMcpServer");
+      btn.disabled = true;
+      btn.textContent = "Connecting...";
+      try {
+        const payload = {
+          name: document.getElementById("mcpServerName").value.trim(),
+          transport: document.getElementById("mcpTransport").value,
+          command: document.getElementById("mcpCommand").value.trim(),
+          args: document.getElementById("mcpArgs").value.trim(),
+          env: document.getElementById("mcpEnv").value.trim(),
+          url: document.getElementById("mcpUrl").value.trim(),
+          headers: document.getElementById("mcpHeaders").value.trim(),
+          enabled: true
+        };
+        const res = await fetch("/api/mcp/servers", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify(payload)
+        });
+        const data = await res.json();
+        if (data.status === "success") {
+          const srv = data.server;
+          if (srv.status === "connected") {
+            showMcpFeedback(`Connected '${srv.name}' with ${(srv.tools || []).length} tool(s).`, false);
+          } else {
+            showMcpFeedback(`Saved '${srv.name}', connection note: ${srv.last_error || srv.status}`, true);
+          }
+          await loadMcpServers();
+        } else {
+          showMcpFeedback(data.message || "Failed to save MCP server.", true);
+        }
+      } catch (err) {
+        showMcpFeedback(`Error: ${err.message}`, true);
+      } finally {
+        btn.disabled = false;
+        btn.textContent = "Save & Connect Server";
+      }
+    }
+
+    async function toggleMcpServer(id, enabled) {
+      await fetch(`/api/mcp/servers/${encodeURIComponent(id)}/toggle`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ enabled })
+      });
+      await loadMcpServers();
+    }
+
+    async function testMcpServer(id) {
+      await fetch(`/api/mcp/servers/${encodeURIComponent(id)}/test`, { method: "POST" });
+      await loadMcpServers();
+    }
+
+    async function deleteMcpServer(id) {
+      await fetch(`/api/mcp/servers/${encodeURIComponent(id)}`, { method: "DELETE" });
+      await loadMcpServers();
+    }
+
+    // Initial system load
+    loadMemoryFacts();
+    loadMcpServers();
+  </script>
+
+  <!-- WebGL2 3D Crystal Rose Procedural Engine for Settings Window -->
+  <script>
+    (function initSettingsRoseShader() {
+      const canvas = document.getElementById("companionCanvas");
+      if (!canvas) return;
+      const gl = canvas.getContext("webgl2", { alpha: true, antialias: false, depth: false });
+      if (!gl) return;
+
+      const vsSrc = `#version 300 es
+      in vec2 aPos;
+      void main() { gl_Position = vec4(aPos, 0.0, 1.0); }`;
+
+      const fsSrc = `#version 300 es
+      precision highp float;
+      out vec4 fragColor;
+      uniform vec2 uResolution;
+      uniform float uTime;
+      uniform vec3 uTint;
+      uniform float uFrost;
+
+      float sdSphere(vec3 p, float r) { return length(p) - r; }
+
+      float sdPetal(vec3 p, float angle, float r, float tilt) {
+        float c = cos(angle), s = sin(angle);
+        vec3 q = vec3(c * p.x - s * p.z, p.y, s * p.x + c * p.z);
+        q.y -= tilt * (q.x * q.x - q.z * q.z);
+        return length(q / vec3(r, r * 0.45, r * 1.2)) - 0.85;
+      }
+
+      float mapRose(vec3 p) {
+        float d = sdSphere(p, 0.45);
+        for (int i = 0; i < 5; i++) {
+          float a = float(i) * 1.2566 + 0.35;
+          d = min(d, sdPetal(p, a, 0.72, 0.18));
+        }
+        for (int j = 0; j < 5; j++) {
+          float a = float(j) * 1.2566 + 0.98;
+          d = min(d, sdPetal(p, a, 0.95, 0.28));
+        }
+        return d * 0.65;
+      }
+
+      vec3 calcNormal(vec3 p) {
+        vec2 e = vec2(0.002, -0.002);
+        return normalize(
+          e.xyy * mapRose(p + e.xyy) +
+          e.yyx * mapRose(p + e.yyx) +
+          e.yxy * mapRose(p + e.yxy) +
+          e.xxx * mapRose(p + e.xxx)
+        );
+      }
+
+      void main() {
+        vec2 uv = (gl_FragCoord.xy - 0.5 * uResolution) / min(uResolution.x, uResolution.y);
+        vec3 ro = vec3(0.0, 0.0, 2.8);
+        vec3 rd = normalize(vec3(uv, -1.5));
+
+        float t = 0.0;
+        float d = 0.0;
+        for (int i = 0; i < 64; i++) {
+          vec3 p = ro + rd * t;
+          d = mapRose(p);
+          if (d < 0.001 || t > 5.0) break;
+          t += d;
+        }
+
+        if (t < 5.0) {
+          vec3 p = ro + rd * t;
+          vec3 n = calcNormal(p);
+          vec3 lightDir = normalize(vec3(0.4, 0.8, 0.5));
+          float diff = max(dot(n, lightDir), 0.0);
+          vec3 h = normalize(lightDir - rd);
+          float spec = pow(max(dot(n, h), 0.0), 32.0);
+          float rim = pow(1.0 - max(dot(n, -rd), 0.0), 2.5);
+
+          vec3 baseCol = uTint;
+          vec3 col = baseCol * (0.35 + 0.65 * diff) + vec3(1.0) * spec * 0.85 + mix(vec3(1.0), uTint, 0.5) * rim * 0.9;
+          fragColor = vec4(col, 0.96);
+        } else {
+          fragColor = vec4(0.0);
+        }
+      }`;
+
+      function compileShader(type, src) {
+        const s = gl.createShader(type);
+        gl.shaderSource(s, src);
+        gl.compileShader(s);
+        return s;
+      }
+
+      const prog = gl.createProgram();
+      gl.attachShader(prog, compileShader(gl.VERTEX_SHADER, vsSrc));
+      gl.attachShader(prog, compileShader(gl.FRAGMENT_SHADER, fsSrc));
+      gl.linkProgram(prog);
+      gl.useProgram(prog);
+
+      const buf = gl.createBuffer();
+      gl.bindBuffer(gl.ARRAY_BUFFER, buf);
+      gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 1, -1, -1, 1, -1, 1, 1, -1, 1, 1]), gl.STATIC_DRAW);
+      const aPos = gl.getAttribLocation(prog, "aPos");
+      gl.enableVertexAttribArray(aPos);
+      gl.vertexAttribPointer(aPos, 2, gl.FLOAT, false, 0, 0);
+
+      const uRes = gl.getUniformLocation(prog, "uResolution");
+      const uTime = gl.getUniformLocation(prog, "uTime");
+      const uTint = gl.getUniformLocation(prog, "uTint");
+      const uFrost = gl.getUniformLocation(prog, "uFrost");
+
+      let currentRgb = [0.22, 0.74, 0.97];
+      let targetRgb = [0.22, 0.74, 0.97];
+      let frostVal = 0.0;
+
+      function hexToRgb(hex) {
+        const n = parseInt(hex.slice(1), 16);
+        return [((n >> 16) & 255) / 255, ((n >> 8) & 255) / 255, (n & 255) / 255];
+      }
+
+      window.setColorTheme = function(hex) {
+        targetRgb = hexToRgb(hex);
+      };
+
+      window.setFrostMode = function(mode) {
+        frostVal = mode === "hard" ? 0.75 : 0.0;
+      };
+
+      let startTime = performance.now();
+      let lastSettingsRenderTime = 0;
+      function render(ts) {
+        requestAnimationFrame(render);
+
+        // Immediate CPU Saver: Stop rendering when Settings window is hidden or not on Visuals tab
+        if (document.hidden) return;
+        const paneVisuals = document.getElementById("paneVisuals");
+        if (paneVisuals && paneVisuals.classList.contains("hidden")) return;
+
+        // Cap settings preview to 20 FPS to protect laptop GPU/CPU
+        if (ts && lastSettingsRenderTime && (ts - lastSettingsRenderTime < 50)) return;
+        if (ts) lastSettingsRenderTime = ts;
+
+        const now = (performance.now() - startTime) * 0.001;
+        currentRgb[0] += (targetRgb[0] - currentRgb[0]) * 0.08;
+        currentRgb[1] += (targetRgb[1] - currentRgb[1]) * 0.08;
+        currentRgb[2] += (targetRgb[2] - currentRgb[2]) * 0.08;
+
+        gl.viewport(0, 0, canvas.width, canvas.height);
+        gl.clearColor(0, 0, 0, 0);
+        gl.clear(gl.COLOR_BUFFER_BIT);
+
+        gl.uniform2f(uRes, canvas.width, canvas.height);
+        gl.uniform1f(uTime, now);
+        gl.uniform3fv(uTint, currentRgb);
+        gl.uniform1f(uFrost, frostVal);
+
+        gl.drawArrays(gl.TRIANGLES, 0, 6);
+      }
+      render(performance.now());
+    })();
+  </script>
+</body>
+</html>

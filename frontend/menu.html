@@ -1,0 +1,308 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>ROSY Controls</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <style>
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100%;
+      height: 100%;
+      background: transparent !important;
+      background-color: transparent !important;
+      overflow: hidden;
+      user-select: none;
+      -webkit-user-select: none;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+    }
+
+    .glass-menu-card {
+      background: rgba(11, 17, 32, 0.96);
+      border: 1.5px solid rgba(56, 189, 248, 0.60);
+      box-shadow: 0 16px 36px rgba(0, 0, 0, 0.85), 0 0 20px rgba(56, 189, 248, 0.30);
+    }
+
+    input[type=range] {
+      -webkit-appearance: none;
+      background: rgba(30, 41, 59, 0.9);
+      border-radius: 9999px;
+      height: 5px;
+      outline: none;
+    }
+    input[type=range]::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      width: 14px;
+      height: 14px;
+      border-radius: 50%;
+      background: #38bdf8;
+      box-shadow: 0 0 8px #38bdf8;
+      cursor: pointer;
+    }
+  </style>
+</head>
+<body class="p-2 w-full h-full flex items-center justify-center">
+
+  <div class="glass-menu-card w-full h-full p-3.5 rounded-2xl flex flex-col gap-2 text-slate-100 text-xs">
+    <!-- Header -->
+    <div class="flex items-center justify-between pb-1 border-b border-slate-700/80">
+      <span class="text-white font-bold text-xs tracking-wider">ROSY Controls</span>
+      <button id="btnCloseMenu" class="text-slate-400 hover:text-white text-[11px] px-2 py-0.5 rounded hover:bg-slate-800 transition-colors font-medium">Close</button>
+    </div>
+
+    <!-- Companion Hub Link -->
+    <button id="btnSettings" class="text-left py-1.5 px-2 rounded-md hover:bg-cyan-500/20 text-cyan-300 hover:text-white transition-colors font-semibold">Open Companion Hub & Settings...</button>
+    
+    <div class="h-px bg-slate-700/60 my-0.5"></div>
+
+    <!-- Surface Frost (Smooth vs Hard) -->
+    <div class="flex flex-col gap-1 py-0.5">
+      <div class="flex justify-between text-[11px] text-slate-200 font-semibold">
+        <span>Crystal Texture</span>
+        <span id="frostLabel" class="text-cyan-400 font-mono font-bold">Smooth</span>
+      </div>
+      <div class="grid grid-cols-2 gap-1.5 bg-slate-900/90 p-1 rounded-lg border border-slate-700/80">
+        <button id="btnFrostSmooth" class="py-1 px-2 rounded-md font-bold text-[11px] bg-cyan-500/30 text-cyan-300 border border-cyan-500/60 transition-all text-center">Smooth</button>
+        <button id="btnFrostHard" class="py-1 px-2 rounded-md font-bold text-[11px] text-slate-300 hover:text-white transition-all text-center">Hard</button>
+      </div>
+    </div>
+
+    <!-- Widget Size Slider (Default 200px Launch Size) -->
+    <div class="flex flex-col gap-1 py-0.5">
+      <div class="flex justify-between text-[11px] text-slate-200 font-semibold">
+        <span>Companion Dial Size</span>
+        <span id="sizeLabel" class="text-cyan-400 font-mono font-bold">200px</span>
+      </div>
+      <input type="range" id="sizeSlider" min="150" max="400" step="5" value="200" class="w-full cursor-pointer" />
+    </div>
+
+    <!-- Emotion-Driven Mood & Color Palette (Zero White Surface) -->
+    <div class="flex flex-col gap-1 py-0.5">
+      <div class="flex justify-between items-center text-[11px] text-slate-200 font-semibold">
+        <span>Emotion Mood</span>
+        <button id="btnAdaptiveToggle" class="text-[9px] px-1.5 py-0.5 rounded bg-cyan-950/90 text-cyan-300 border border-cyan-800/80 hover:bg-cyan-900 transition-colors font-bold">Auto Mood: On</button>
+      </div>
+      <div class="grid grid-cols-7 gap-1 bg-slate-900/90 p-1.5 rounded-lg border border-slate-700/80 items-center justify-items-center">
+        <button data-color="#ef4444" data-emotion="angry" data-name="Crimson Anger" class="color-swatch w-4 h-4 rounded-full bg-[#ef4444] ring-1 ring-slate-600 hover:ring-red-400 shadow-sm transition-transform hover:scale-110 active:scale-95" title="Crimson Anger"></button>
+        <button data-color="#f59e0b" data-emotion="joy" data-name="Golden Joy" class="color-swatch w-4 h-4 rounded-full bg-[#f59e0b] ring-1 ring-slate-600 hover:ring-amber-400 shadow-sm transition-transform hover:scale-110 active:scale-95" title="Golden Joy"></button>
+        <button data-color="#38bdf8" data-emotion="curious" data-name="Sky Blue (Default)" class="color-swatch w-4 h-4 rounded-full bg-[#38bdf8] ring-2 ring-cyan-300 shadow-sm transition-transform hover:scale-110 active:scale-95" title="Radiant Sky Blue"></button>
+        <button data-color="#4f46e5" data-emotion="sad" data-name="Indigo Melancholy" class="color-swatch w-4 h-4 rounded-full bg-[#4f46e5] ring-1 ring-slate-600 hover:ring-indigo-400 shadow-sm transition-transform hover:scale-110 active:scale-95" title="Indigo Melancholy"></button>
+        <button data-color="#10b981" data-emotion="calm" data-name="Emerald Serenity" class="color-swatch w-4 h-4 rounded-full bg-[#10b981] ring-1 ring-slate-600 hover:ring-emerald-400 shadow-sm transition-transform hover:scale-110 active:scale-95" title="Emerald Serenity"></button>
+        <button data-color="#8b5cf6" data-emotion="stressed" data-name="Amethyst Stress" class="color-swatch w-4 h-4 rounded-full bg-[#8b5cf6] ring-1 ring-slate-600 hover:ring-purple-400 shadow-sm transition-transform hover:scale-110 active:scale-95" title="Amethyst Stress"></button>
+        <button data-color="#2563eb" data-emotion="focus" data-name="Focus & Intellect" class="color-swatch w-4 h-4 rounded-full bg-[#2563eb] ring-1 ring-slate-600 hover:ring-blue-400 shadow-sm transition-transform hover:scale-110 active:scale-95" title="Focus & Intellect"></button>
+      </div>
+    </div>
+
+    <div class="h-px bg-slate-700/60 my-0.5"></div>
+
+    <!-- Action Buttons (Strictly Clean Professional Typography - Zero Emojis per User Rule 4) -->
+    <div class="flex flex-col gap-0.5 font-medium">
+      <button id="btnToggleCamera" class="text-left py-1.5 px-2 rounded-md hover:bg-slate-800 text-slate-200 hover:text-white transition-colors flex justify-between items-center">
+        <span>Camera</span>
+        <span id="camStatus" class="text-[10px] text-slate-400 font-mono">Off</span>
+      </button>
+      <button id="btnToggleScreen" class="text-left py-1.5 px-2 rounded-md hover:bg-slate-800 text-slate-200 hover:text-white transition-colors flex justify-between items-center">
+        <span>Screen Share</span>
+        <span id="screenStatus" class="text-[10px] text-slate-400 font-mono">Off</span>
+      </button>
+      <button id="btnToggleMute" class="text-left py-1.5 px-2 rounded-md hover:bg-slate-800 text-slate-200 hover:text-white transition-colors flex justify-between items-center">
+        <span>Microphone</span>
+        <span id="micStatus" class="text-[10px] text-emerald-400 font-mono font-bold">Live</span>
+      </button>
+      <button id="btnToggleStandby" class="text-left py-1.5 px-2 rounded-md hover:bg-cyan-500/20 text-cyan-300 hover:text-cyan-200 transition-colors flex justify-between items-center">
+        <span id="standbyLabel">Standby Mode</span>
+        <span id="standbyBadge" class="text-[9px] px-1.5 py-0.5 rounded-full bg-cyan-950/90 text-cyan-400 border border-cyan-800/80 font-bold">Active</span>
+      </button>
+    </div>
+
+    <div class="h-px bg-slate-700/60 my-0.5"></div>
+
+    <!-- Termination Button (Prominent & Clear per User Instruction) -->
+    <div class="pt-1">
+      <button id="btnExit" class="w-full text-center py-2 px-3 rounded-lg bg-rose-500/15 hover:bg-rose-500/30 text-rose-300 hover:text-white border border-rose-500/40 transition-all font-bold text-xs tracking-wide">Terminate ROSY</button>
+    </div>
+  </div>
+
+  <script>
+    const api = window.electronAPI || {};
+
+    function callWidgetJs(code) {
+      if (api.eval_widget_js) {
+        api.eval_widget_js(code);
+      }
+    }
+
+    document.getElementById("btnCloseMenu").addEventListener("click", () => {
+      if (api.close_controls_menu) {
+        api.close_controls_menu();
+      }
+    });
+
+    document.getElementById("btnSettings").addEventListener("click", () => {
+      if (api.open_settings) {
+        api.open_settings();
+      }
+      if (api.close_controls_menu) {
+        api.close_controls_menu();
+      }
+    });
+
+    // Surface Frost
+    document.getElementById("btnFrostSmooth").addEventListener("click", () => {
+      callWidgetJs("window.setFrostMode('smooth')");
+      document.getElementById("frostLabel").textContent = "Smooth";
+      document.getElementById("btnFrostSmooth").className = "py-1 px-2 rounded-md font-bold text-[11px] bg-cyan-500/30 text-cyan-300 border border-cyan-500/60 transition-all text-center";
+      document.getElementById("btnFrostHard").className = "py-1 px-2 rounded-md font-bold text-[11px] text-slate-300 hover:text-white transition-all text-center";
+    });
+
+    document.getElementById("btnFrostHard").addEventListener("click", () => {
+      callWidgetJs("window.setFrostMode('hard')");
+      document.getElementById("frostLabel").textContent = "Hard";
+      document.getElementById("btnFrostHard").className = "py-1 px-2 rounded-md font-bold text-[11px] bg-cyan-500/30 text-cyan-300 border border-cyan-500/60 transition-all text-center";
+      document.getElementById("btnFrostSmooth").className = "py-1 px-2 rounded-md font-bold text-[11px] text-slate-300 hover:text-white transition-all text-center";
+    });
+
+    // Widget Size Slider (Zero-Flickering on Drag, Auto-Closes After Selection)
+    const sizeSlider = document.getElementById("sizeSlider");
+    const sizeLabel = document.getElementById("sizeLabel");
+
+    // During drag: only update label text to prevent flickering / fighting between menu and widget
+    sizeSlider.addEventListener("input", (e) => {
+      const val = parseInt(e.target.value);
+      sizeLabel.textContent = `${val}px`;
+    });
+
+    // On release/commit: apply new widget size and auto-close side menu as requested
+    function commitWidgetSize() {
+      const val = parseInt(sizeSlider.value);
+      if (api.set_widget_size) {
+        api.set_widget_size(val);
+      }
+      callWidgetJs(`if (window.rosyVisualEngine && window.rosyVisualEngine.setScale) window.rosyVisualEngine.setScale(${val});`);
+      setTimeout(() => {
+        if (api.close_controls_menu) {
+          api.close_controls_menu();
+        }
+      }, 150);
+    }
+
+    sizeSlider.addEventListener("change", commitWidgetSize);
+    sizeSlider.addEventListener("pointerup", commitWidgetSize);
+
+    // Color Swatches
+    document.querySelectorAll(".color-swatch").forEach(btn => {
+      btn.addEventListener("click", () => {
+        const hex = btn.getAttribute("data-color");
+        callWidgetJs(`window.setColorTheme('${hex}')`);
+        document.querySelectorAll(".color-swatch").forEach(b => {
+          b.classList.remove("ring-2", "ring-cyan-300");
+          b.classList.add("ring-1", "ring-slate-600");
+        });
+        btn.classList.remove("ring-1", "ring-slate-600");
+        btn.classList.add("ring-2", "ring-cyan-300");
+      });
+    });
+
+    // Adaptive Toggle
+    const btnAdaptiveToggle = document.getElementById("btnAdaptiveToggle");
+    let isAdaptive = true;
+    btnAdaptiveToggle.addEventListener("click", () => {
+      isAdaptive = !isAdaptive;
+      btnAdaptiveToggle.textContent = isAdaptive ? "Adaptive: On" : "Adaptive: Off";
+      btnAdaptiveToggle.className = isAdaptive
+        ? "text-[9px] px-1.5 py-0.5 rounded bg-cyan-950/90 text-cyan-300 border border-cyan-800/80 hover:bg-cyan-900 transition-colors font-bold"
+        : "text-[9px] px-1.5 py-0.5 rounded bg-slate-800 text-slate-400 border border-slate-700 hover:text-white transition-colors font-bold";
+      callWidgetJs("window.toggleAdaptiveColor()");
+    });
+
+    // Camera Toggle
+    document.getElementById("btnToggleCamera").addEventListener("click", async () => {
+      if (api.toggle_camera) {
+        const active = await api.toggle_camera();
+        document.getElementById("camStatus").textContent = active ? "Live" : "Off";
+        document.getElementById("camStatus").className = active ? "text-[10px] text-cyan-400 font-mono font-bold" : "text-[10px] text-slate-400 font-mono";
+      }
+    });
+
+    // Screen Share Toggle
+    document.getElementById("btnToggleScreen").addEventListener("click", async () => {
+      if (api.toggle_screen) {
+        const active = await api.toggle_screen();
+        document.getElementById("screenStatus").textContent = active ? "Live" : "Off";
+        document.getElementById("screenStatus").className = active ? "text-[10px] text-cyan-400 font-mono font-bold" : "text-[10px] text-slate-400 font-mono";
+      }
+    });
+
+    // Microphone Toggle
+    document.getElementById("btnToggleMute").addEventListener("click", async () => {
+      if (api.toggle_mute) {
+        const muted = await api.toggle_mute();
+        document.getElementById("micStatus").textContent = muted ? "Muted" : "Live";
+        document.getElementById("micStatus").className = muted ? "text-[10px] text-amber-400 font-mono font-bold" : "text-[10px] text-emerald-400 font-mono font-bold";
+      }
+    });
+
+    // Standby Toggle
+    document.getElementById("btnToggleStandby").addEventListener("click", async () => {
+      if (api.toggle_standby) {
+        const isStandby = await api.toggle_standby();
+        document.getElementById("standbyBadge").textContent = isStandby ? "Standby" : "Active";
+        document.getElementById("standbyLabel").textContent = isStandby ? "Wake Up" : "Standby Mode";
+      }
+    });
+
+    // Exit Button
+    document.getElementById("btnExit").addEventListener("click", () => {
+      if (api.exit_app) {
+        api.exit_app();
+      }
+    });
+
+    // Sync Initial State from Companion on Load & Focus
+    function applyState(s) {
+      if (!s) return;
+      if (s.size) {
+        sizeSlider.value = s.size;
+        sizeLabel.textContent = `${s.size}px`;
+      }
+      if (s.frost === 'hard') {
+        document.getElementById("frostLabel").textContent = "Hard";
+        document.getElementById("btnFrostHard").className = "py-1 px-2 rounded-md font-bold text-[11px] bg-cyan-500/30 text-cyan-300 border border-cyan-500/60 transition-all text-center";
+        document.getElementById("btnFrostSmooth").className = "py-1 px-2 rounded-md font-bold text-[11px] text-slate-300 hover:text-white transition-all text-center";
+      } else {
+        document.getElementById("frostLabel").textContent = "Smooth";
+        document.getElementById("btnFrostSmooth").className = "py-1 px-2 rounded-md font-bold text-[11px] bg-cyan-500/30 text-cyan-300 border border-cyan-500/60 transition-all text-center";
+        document.getElementById("btnFrostHard").className = "py-1 px-2 rounded-md font-bold text-[11px] text-slate-300 hover:text-white transition-all text-center";
+      }
+      document.getElementById("micStatus").textContent = s.isMuted ? "Muted" : "Live";
+      document.getElementById("micStatus").className = s.isMuted ? "text-[10px] text-amber-400 font-mono font-bold" : "text-[10px] text-emerald-400 font-mono font-bold";
+      document.getElementById("standbyBadge").textContent = s.isStandby ? "Standby" : "Active";
+      document.getElementById("standbyLabel").textContent = s.isStandby ? "Wake Up" : "Standby Mode";
+      document.getElementById("camStatus").textContent = s.isCamera ? "Live" : "Off";
+      document.getElementById("camStatus").className = s.isCamera ? "text-[10px] text-cyan-400 font-mono font-bold" : "text-[10px] text-slate-400 font-mono";
+      document.getElementById("screenStatus").textContent = s.isScreen ? "Live" : "Off";
+      document.getElementById("screenStatus").className = s.isScreen ? "text-[10px] text-cyan-400 font-mono font-bold" : "text-[10px] text-slate-400 font-mono";
+    }
+
+    async function syncState() {
+      if (api.get_companion_state) {
+        try {
+          const s = await api.get_companion_state();
+          applyState(s);
+        } catch (_) {}
+      }
+    }
+
+    if (api.on_state_sync) {
+      api.on_state_sync((s) => {
+        applyState(s);
+      });
+    }
+
+    window.addEventListener("DOMContentLoaded", syncState);
+    window.addEventListener("focus", syncState);
+  </script>
+</body>
+</html>

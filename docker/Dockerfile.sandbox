@@ -1,0 +1,40 @@
+# ROSY Cloud-Hosted Virtual Browser Sandbox Dockerfile
+# Provides headless Chromium running inside Xvfb (Virtual Framebuffer)
+# with noVNC HTML5 browser streaming (port 6080) and CDP remote debugging (port 9222).
+
+FROM debian:bookworm-slim
+
+ENV DEBIAN_FRONTEND=noninteractive
+ENV DISPLAY=:99
+ENV RESOLUTION=1280x800x24
+
+# Install Xvfb, Fluxbox window manager, x11vnc, novnc, websockify, and Chromium
+RUN apt-get update && apt-get install -y --no-install-recommends \
+    xvfb \
+    fluxbox \
+    x11vnc \
+    novnc \
+    websockify \
+    chromium \
+    chromium-sandbox \
+    ca-certificates \
+    curl \
+    wget \
+    net-tools \
+    procps \
+    && rm -rf /var/lib/apt/lists/*
+
+# Symlink noVNC index
+RUN ln -s /usr/share/novnc/vnc.html /usr/share/novnc/index.html
+
+# Expose noVNC web streaming port (6080) and Chromium CDP debugging port (9222)
+EXPOSE 6080 9222
+
+# Working directory
+WORKDIR /sandbox
+
+# Copy entrypoint startup script
+COPY docker/entrypoint.sh /sandbox/entrypoint.sh
+RUN chmod +x /sandbox/entrypoint.sh
+
+ENTRYPOINT ["/bin/bash", "/sandbox/entrypoint.sh"]

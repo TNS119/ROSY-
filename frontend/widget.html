@@ -1,0 +1,1825 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>ROSY Widget</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <style>
+    /* Absolute Window Transparency & Zero-Scroll */
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100%;
+      height: 100%;
+      background: transparent !important;
+      background-color: transparent !important;
+      overflow: hidden;
+      user-select: none;
+      -webkit-user-select: none;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+    }
+
+    #companionCanvas {
+      display: block;
+      width: 100%;
+      height: 100%;
+      cursor: grab;
+      touch-action: none;
+      background: transparent !important;
+      background-color: transparent !important;
+    }
+    #companionCanvas:active {
+      cursor: grabbing;
+    }
+
+    /* Native Win32 Dragging */
+    .drag-region {
+      -webkit-app-region: drag;
+    }
+    .no-drag {
+      -webkit-app-region: no-drag;
+    }
+
+    /* Glass Panels (High-Tech Frosted Obsidian Glass) - No backdrop-filter to prevent Chromium solid fallback */
+    .glass-panel {
+      background: rgba(11, 17, 32, 0.96);
+      border: 1.5px solid rgba(56, 189, 248, 0.50);
+      box-shadow: 0 16px 36px rgba(0, 0, 0, 0.75), 0 0 16px rgba(56, 189, 248, 0.25);
+    }
+
+    .glass-popup {
+      background: rgba(15, 23, 42, 0.94);
+      border: 1px solid rgba(56, 189, 248, 0.55);
+      box-shadow: 0 10px 28px -4px rgba(0, 0, 0, 0.6), 0 0 14px rgba(56, 189, 248, 0.25);
+    }
+
+    /* Custom Slider */
+    input[type=range] {
+      -webkit-appearance: none;
+      background: rgba(30, 41, 59, 0.9);
+      border-radius: 9999px;
+      height: 5px;
+      outline: none;
+    }
+    input[type=range]::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      width: 14px;
+      height: 14px;
+      border-radius: 50%;
+      background: #38bdf8;
+      box-shadow: 0 0 8px #38bdf8;
+      cursor: pointer;
+    }
+  </style>
+</head>
+<body class="relative w-full h-full flex flex-col items-center justify-start overflow-hidden">
+
+  <!-- 3D Blossom & Conversation Bubble Container (Dock removed per User Request) -->
+  <div id="widgetContainer" class="relative w-full h-full flex flex-col items-center justify-between overflow-visible select-none p-1">
+    <!-- Floating Adaptive Overhead Glassy Message Popup (Positioned dynamically overhead or underneath) -->
+    <div id="messagePopup" class="glass-popup absolute top-1 w-[calc(100%-12px)] max-w-[280px] py-2 px-3 rounded-xl transition-all duration-300 opacity-0 pointer-events-none transform -translate-y-2 z-40 text-left flex flex-col no-drag hidden shadow-lg">
+      <span id="popupRole" class="text-[10px] uppercase font-bold tracking-wider text-cyan-400 mb-0.5">ROSY</span>
+      <p id="popupText" class="text-xs text-white font-medium leading-relaxed line-clamp-3">Systems nominal and standing by.</p>
+    </div>
+
+    <!-- 3D Raymarched Water & Glass SDF Rose Blossom Container -->
+    <div id="roseContainer" class="relative w-full flex-1 flex items-center justify-center cursor-grab min-h-0 transition-transform duration-300">
+      <!-- 3D WebGL2 Rose Canvas (Centered with generous 0-clipping margins) -->
+      <canvas id="companionCanvas" class="w-full h-full relative z-10 mx-auto block"></canvas>
+    </div>
+  </div>
+
+  <!-- Internal DOM Registry for Side Menu Controls (Zero Emojis per User Rule 4) -->
+  <div id="sideMenu" class="hidden">
+    <button id="btnSettings">Open Companion Hub & Settings...</button>
+    <button id="btnFrostSmooth">Smooth</button>
+    <button id="btnFrostHard">Hard</button>
+    <input type="range" id="sizeSlider" min="320" max="480" value="380" />
+    <button id="btnAdaptiveToggle">Adaptive: On</button>
+    <button id="btnToggleCamera">Camera</button>
+    <button id="btnToggleScreen">Screen Share</button>
+    <button id="btnToggleMute">Microphone</button>
+    <button id="btnToggleStandby">Standby Mode</button>
+    <button id="btnExit">Exit ROSY</button>
+  </div>
+
+  <!-- Audio Player & Companion Engine -->
+  <script src="/public/pcm-player.js"></script>
+  <script src="/companion.js"></script>
+
+  <!-- WebGL2 Raymarched Light-Blue Rose (Top View) Engine -->
+  <script>
+    (function () {
+      const canvas = document.getElementById("companionCanvas");
+      const gl = canvas.getContext("webgl2", {
+        alpha: true,
+        antialias: false,
+        depth: false,
+        stencil: false,
+        powerPreference: "high-performance",
+        premultipliedAlpha: true
+      });
+
+      if (!gl) {
+        console.error("WebGL2 is not supported on this system.");
+        return;
+      }
+
+      // WebGL2 Extension Support
+      const extColorFloat = gl.getExtension('EXT_color_buffer_float');
+      const extColorHalfFloat = gl.getExtension('EXT_color_buffer_half_float');
+      const extFloatLinear = gl.getExtension('OES_texture_float_linear');
+      const use32BitSDF = Boolean(extFloatLinear);
+
+      // 3D Rose State & Color Grading: Reference Specifications
+      // 3D Rose State & Color Grading: Exact Reference Specifications from User Image
+      const state = {
+        shape: 7, // Rose (Top View)
+        ior: 2.380, // Exact reference IOR (2.380) from user screenshot
+        dispersion: 0.032, // Exact reference Chromatic Dispersion (0.032) from user screenshot
+        absorption: 1.45, // Exact reference Absorption Density (1.45) from user screenshot
+        tint: '#38bdf8', // Light Blue / Sky-Cyan (Primary Signature Anchor)
+        currentRgb: [0.22, 0.74, 0.97], // Liquid crystal smooth color transition vector
+        targetRgb: [0.22, 0.74, 0.97],
+        baseTint: '#38bdf8',
+        adaptiveColor: true, // Context, Mood, Task & Time-aware dynamic color engine
+        frost: 0.10, // Exact reference Surface Frost (0.10) from user screenshot
+        coreFrost: 1.00, // Exact reference Core Etch Frost (1.00) from user screenshot
+        lightAz: 4.0, // Exact reference Light Azimuth (4°) from user screenshot
+        lightEl: 85.0, // Exact reference Light Elevation (85°) from user screenshot
+        lightInt: 2.30, // Exact reference Light Intensity (2.30) from user screenshot
+        lightColor: '#fff4e6', // Exact reference Light Color from user screenshot
+        etchDepth: 0.12, // Exact reference Etch Depth (0.12) from user screenshot
+        etchScale: 0.94, // Exact reference Etch Scale (0.94) from user screenshot
+        bounces: 6, // Exact reference Internal Bounces (6) from user screenshot
+        ripple: 0.74, // Exact reference Water Ripple (0.74) from user screenshot
+        autoRotate: false, // User requested: do NOT revolve
+        transparentBg: 1.0,
+        camYaw: 0.0, // Directly facing the user
+        camPitch: 0.08, // Exact reference pitch angle for head-on focus
+        camDist: 3.45 // Balanced distance with zero petal clipping margin
+      };
+
+      // Shaders
+      const VERT_SRC = `#version 300 es
+precision highp float;
+const vec2 POS[3] = vec2[3](
+  vec2(-1.0, -1.0),
+  vec2( 3.0, -1.0),
+  vec2(-1.0,  3.0)
+);
+out vec2 vUv;
+void main() {
+  vec2 p = POS[gl_VertexID];
+  vUv = p * 0.5 + 0.5;
+  gl_Position = vec4(p, 0.0, 1.0);
+}`;
+
+      const SCENE_FRAG = `#version 300 es
+precision highp float;
+in vec2 vUv;
+out vec4 fragColor;
+
+uniform vec2 uResolution;
+uniform float uTime;
+uniform vec3 uCamPos;
+uniform mat3 uCamMat;
+
+uniform sampler2D uRosySDF;
+uniform sampler2D uNoiseTex;
+
+uniform float uIOR;
+uniform float uDispersion;
+uniform float uAbsorption;
+uniform vec3 uTint;
+uniform float uFrost;
+uniform float uCoreFrost;
+
+uniform vec3 uLightDir;
+uniform float uLightInt;
+uniform vec3 uLightColor;
+
+uniform int uShape;
+uniform float uEtchDepth;
+uniform float uEtchScale;
+uniform int uBounces;
+uniform float uRipple;
+uniform float uTransparentBg;
+uniform float uBounceY;
+uniform float uSquash;
+
+const float MAX_DIST = 28.0;
+const float HIT_EPS = 0.0008;
+const int MAX_STEPS = 128;
+
+vec3 frostJitter(vec3 p, vec3 seed) {
+  vec2 uv1 = p.xy * 0.55 + p.z * 0.27 + seed.xy * 0.13;
+  vec2 uv2 = p.yz * 1.35 - p.x * 0.61 + seed.yz * 0.17;
+  vec3 a = texture(uNoiseTex, uv1).rgb - 0.5;
+  vec3 b = texture(uNoiseTex, uv2).rgb - 0.5;
+  return normalize(a * 0.65 + b * 0.35 + 1e-4);
+}
+
+float opSmoothIntersection(float d1, float d2, float k) {
+  float h = clamp(0.5 - 0.5 * (d2 - d1) / k, 0.0, 1.0);
+  return mix(d2, d1, h) + k * h * (1.0 - h);
+}
+
+float smin(float a, float b, float k) {
+  float h = clamp(0.5 + 0.5 * (b - a) / k, 0.0, 1.0);
+  return mix(b, a, h) - k * h * (1.0 - h);
+}
+
+float sdEllipsoid(vec3 p, vec3 r) {
+  float k0 = length(p / r);
+  float k1 = length(p / (r * r));
+  return k0 * (k0 - 1.0) / max(k1, 1e-5);
+}
+
+// Living Movement: Grounded stable anchor (Zero-Flying invariant) + Dynamic speech bounce
+vec3 getFloatPos(vec3 p) {
+  float idleBreathe = 0.0; // Stabilized anchor: eliminates vertical floating drift
+  return vec3(p.x * uSquash, (p.y - uBounceY - idleBreathe) / max(uSquash, 0.1), p.z * uSquash);
+}
+
+// Pure Reference 3D Rose (Top View): Concentric Layered Spiral Petals
+float sdOuterVolume(vec3 pWorld) {
+  vec3 p = getFloatPos(pWorld);
+  // Symmetrical two-petal baseline orientation: two petals stand on the horizontal line
+  const float PETAL_ROT = -4.1641; // 238.6 deg
+  float c_rot = cos(PETAL_ROT);
+  float s_rot = sin(PETAL_ROT);
+  vec2 p_petal = vec2(c_rot * p.x - s_rot * p.y, s_rot * p.x + c_rot * p.y);
+  float r = length(p_petal);
+  float a = atan(p_petal.y, p_petal.x);
+
+  // 4 Concentric Petal Rings
+  float ring1 = abs(r - 0.72 - 0.14 * cos(5.0 * a + 0.4)) - 0.16;
+  float ring2 = abs(r - 0.50 - 0.11 * cos(5.0 * a + 1.85)) - 0.14;
+  float ring3 = abs(r - 0.30 - 0.08 * cos(4.0 * a + 3.1)) - 0.12;
+  float bud   = r - 0.19 - 0.03 * cos(3.0 * a + 1.2);
+
+  float petals2D = min(min(ring1, ring2), min(ring3, bud));
+  float cupZ = 0.22 * r * r - 0.045 * cos(5.0 * a + r * 3.0) * smoothstep(0.04, 0.32, r);
+  float thick = mix(0.24, 0.09, clamp(r, 0.0, 1.0));
+  float dCup = abs(p.z - cupZ) - thick;
+  float dPetal = opSmoothIntersection(petals2D, dCup, 0.06);
+
+  // Solid inner blossom core so etched text sits cleanly inside
+  float dBlossom = sdEllipsoid(p, vec3(0.86, 0.86, 0.32));
+  float d = smin(dPetal, dBlossom, 0.08) * 0.65;
+
+  // Living Water Ripple Motion: Dynamic fluid caustics with secondary harmonic shimmer
+  if (uRipple > 0.001) {
+    float wave1 = sin(p.x * 5.4 + uTime * 2.3) * cos(p.y * 4.8 - uTime * 1.8) * sin(p.z * 5.1 + uTime * 1.4);
+    float wave2 = sin(p.x * 9.5 - uTime * 3.2) * cos(p.z * 8.6 + uTime * 2.6);
+    float wave = wave1 + 0.38 * wave2;
+    // Boost ripple amplitude in hard surface frost mode so deep fluid caustics remain crisp and visible through micro-frosting
+    float rippleBoost = 1.0 + uFrost * 1.8;
+    d += wave * 0.026 * uRipple * rippleBoost;
+  }
+  return d;
+}
+
+// 3D Elevated & Embossed ROSY Core Text (Flat, crisp, zero cardboard dot, zero distortion)
+float sdRosyCore(vec3 pWorld) {
+  vec3 p = getFloatPos(pWorld);
+  vec3 q = p / uEtchScale;
+
+  vec2 halfDim = vec2(0.64, 0.24);
+  vec2 uv = q.xy / (halfDim * 2.0) + 0.5;
+  vec2 clampedUv = clamp(uv, 0.002, 0.998);
+  float d2d = texture(uRosySDF, clampedUv).r;
+
+  vec2 outside = max(abs(q.xy) - halfDim, 0.0);
+  float dRect = d2d + length(outside);
+
+  float dSlab = abs(q.z) - (uEtchDepth / uEtchScale);
+  float dCore = opSmoothIntersection(dRect, dSlab, 0.015);
+  return dCore * uEtchScale;
+}
+
+vec3 calcOuterNormal(vec3 p) {
+  const float e = 0.0012;
+  vec2 k = vec2(1.0, -1.0);
+  return normalize(
+    k.xyy * sdOuterVolume(p + k.xyy * e) +
+    k.yyx * sdOuterVolume(p + k.yyx * e) +
+    k.yxy * sdOuterVolume(p + k.yxy * e) +
+    k.xxx * sdOuterVolume(p + k.xxx * e)
+  );
+}
+
+vec3 calcCoreNormal(vec3 p) {
+  const float e = 0.0015;
+  vec2 k = vec2(1.0, -1.0);
+  return normalize(
+    k.xyy * sdRosyCore(p + k.xyy * e) +
+    k.yyx * sdRosyCore(p + k.yyx * e) +
+    k.yxy * sdRosyCore(p + k.yxy * e) +
+    k.xxx * sdRosyCore(p + k.xxx * e)
+  );
+}
+
+// Studio Lighting & Adaptive Atmospheric Rose Environment (Adapts to Red, Black, Blue, etc.)
+vec3 sampleEnv(vec3 rd) {
+  float y = clamp(rd.y, -1.0, 1.0);
+  vec3 zenith = mix(vec3(0.02, 0.02, 0.03), uTint * 0.45, 0.85);
+  vec3 horizon = mix(vec3(0.06, 0.06, 0.08), uTint * 0.85, 0.85);
+  vec3 nadir = mix(vec3(0.01, 0.01, 0.02), uTint * 0.25, 0.85);
+
+  vec3 col = y > 0.0
+    ? mix(horizon, zenith, pow(y, 0.55))
+    : mix(horizon, nadir, pow(-y, 0.50));
+
+  float strip1 = smoothstep(0.92, 0.985, dot(rd, normalize(vec3(-0.72, 0.65, 0.35))));
+  float strip2 = smoothstep(0.90, 0.975, dot(rd, normalize(vec3(0.80, 0.38, -0.48))));
+  float rim = smoothstep(0.84, 0.96, dot(rd, normalize(vec3(0.0, 0.85, -0.52))));
+  
+  vec3 highlightTint = mix(vec3(1.0), uTint, 0.55);
+  col += vec3(0.96, 0.98, 1.0) * strip1 * 2.8;
+  col += highlightTint * strip2 * 1.6;
+  col += mix(vec3(0.85), uTint, 0.5) * rim * 1.1;
+
+  float sunDot = max(dot(rd, uLightDir), 0.0);
+  col += uLightColor * uLightInt * (pow(sunDot, 220.0) * 7.5 + pow(sunDot, 16.0) * 0.35);
+  return col;
+}
+
+float traceOutside(vec3 ro, vec3 rd) {
+  float t = 0.0;
+  for (int i = 0; i < MAX_STEPS; i++) {
+    vec3 p = ro + rd * t;
+    float d = sdOuterVolume(p);
+    if (d < HIT_EPS) return t;
+    t += d;
+    if (t > MAX_DIST) break;
+  }
+  return -1.0;
+}
+
+float traceInside(vec3 ro, vec3 rd, out int hitId) {
+  float t = 0.004;
+  hitId = 0;
+  for (int i = 0; i < MAX_STEPS; i++) {
+    vec3 p = ro + rd * t;
+    float dWall = -sdOuterVolume(p);
+    float dCore = sdRosyCore(p);
+    float d = min(dWall, dCore);
+    if (d < HIT_EPS) {
+      hitId = (dCore <= dWall) ? 3 : 1;
+      return t;
+    }
+    t += max(d, 0.0005);
+    if (t > 6.0) break;
+  }
+  return -1.0;
+}
+
+float traceExitCore(vec3 ro, vec3 rd) {
+  float t = 0.004;
+  for (int i = 0; i < 48; i++) {
+    vec3 p = ro + rd * t;
+    float d = -sdRosyCore(p);
+    if (d < HIT_EPS) return t;
+    t += max(d, 0.0006);
+    if (t > 1.5) break;
+  }
+  return 0.05;
+}
+
+float fresnelSchlick(float cosTheta, float ior) {
+  float r0 = (1.0 - ior) / (1.0 + ior);
+  r0 = r0 * r0;
+  return r0 + (1.0 - r0) * pow(clamp(1.0 - cosTheta, 0.0, 1.0), 5.0);
+}
+
+vec3 traceInterior(vec3 p, vec3 n, vec3 rd, float ior, vec3 jitterSeed) {
+  if (uFrost > 0.001) {
+    float waveNorm = sin(p.x * 5.4 + uTime * 2.3) * cos(p.z * 5.1 + uTime * 1.4);
+    vec3 ripplePerturb = vec3(waveNorm * 0.09, 0.0, -waveNorm * 0.09) * uRipple;
+    n = normalize(n + frostJitter(p * 8.0, jitterSeed) * uFrost * 0.16 + ripplePerturb * (1.0 + uFrost * 1.5));
+  }
+
+  float cosI = max(dot(-rd, n), 0.0);
+  float F0 = fresnelSchlick(cosI, ior);
+
+  vec3 reflDir = reflect(rd, n);
+  vec3 reflCol = sampleEnv(reflDir);
+  vec3 H = normalize(uLightDir - rd);
+  float spec = pow(max(dot(n, H), 0.0), mix(240.0, 18.0, uFrost));
+  reflCol += uLightColor * uLightInt * spec * (1.2 - uFrost * 0.8);
+
+  vec3 refrDir = refract(rd, n, 1.0 / ior);
+  if (dot(refrDir, refrDir) < 0.001) {
+    return reflCol;
+  }
+
+  vec3 throughput = vec3(1.0);
+  vec3 accum = vec3(0.0);
+  vec3 curRo = p - n * 0.004;
+  vec3 curRd = refrDir;
+
+  // Light Blue / Sky-Cyan Glass Absorption Profile
+  vec3 activeTint = uTint;
+  vec3 absCoeff = (1.0 - activeTint * 0.92) * uAbsorption * 1.85;
+
+  for (int b = 0; b < 6; b++) {
+    if (b >= uBounces) break;
+
+    int inHit = 0;
+    float tIn = traceInside(curRo, curRd, inHit);
+    if (tIn < 0.0) {
+      accum += throughput * sampleEnv(curRd);
+      break;
+    }
+
+    throughput *= exp(-absCoeff * tIn);
+    vec3 pIn = curRo + curRd * tIn;
+
+    if (inHit == 3) {
+      vec3 cn = calcCoreNormal(pIn);
+      float ndl = max(dot(cn, uLightDir), 0.0);
+      float rim = pow(1.0 - max(dot(cn, -curRd), 0.0), 2.0);
+      vec3 cH = normalize(uLightDir - curRd);
+      float cSpec = pow(max(dot(cn, cH), 0.0), 42.0);
+
+      float tCore = traceExitCore(pIn, curRd);
+
+      // Razor-sharp frosted white core text with brilliant specular highlights
+      vec3 coreBase = vec3(0.98, 0.99, 1.0);
+      vec3 coreLit = coreBase * (0.60 + 0.85 * ndl * uLightInt) * uLightColor;
+      coreLit += vec3(1.0) * rim * 0.85;
+      coreLit += uLightColor * uLightInt * cSpec * 0.95;
+
+      float opacity = clamp(0.92 + tCore * 1.5, 0.0, 0.99);
+      accum += throughput * coreLit * opacity;
+
+      if (opacity > 0.93) {
+        break;
+      }
+      throughput *= (1.0 - opacity);
+      curRo = pIn + curRd * (tCore + 0.005);
+      continue;
+    }
+
+    vec3 nOut = -calcOuterNormal(pIn);
+    if (uFrost > 0.001) {
+      nOut = normalize(nOut + frostJitter(pIn * 8.0, jitterSeed) * uFrost * 0.20);
+    }
+
+    vec3 exitDir = refract(curRd, nOut, ior);
+    if (dot(exitDir, exitDir) < 0.001) {
+      curRo = pIn + nOut * 0.004;
+      curRd = reflect(curRd, nOut);
+    } else {
+      float cosExit = max(dot(-curRd, nOut), 0.0);
+      float Fexit = fresnelSchlick(cosExit, 1.0 / ior);
+
+      vec3 exitCol = sampleEnv(exitDir);
+
+      accum += throughput * (1.0 - Fexit) * exitCol;
+      throughput *= Fexit;
+      curRo = pIn + nOut * 0.004;
+      curRd = reflect(curRd, nOut);
+    }
+  }
+
+  return mix(accum, reflCol, F0);
+}
+
+vec3 acesFilmic(vec3 x) {
+  float a = 2.51;
+  float b = 0.03;
+  float c = 2.43;
+  float d = 0.59;
+  float e = 0.14;
+  return clamp((x * (a * x + b)) / (x * (c * x + d) + e), 0.0, 1.0);
+}
+
+void main() {
+  vec2 uv = (gl_FragCoord.xy - 0.5 * uResolution) / min(uResolution.x, uResolution.y);
+  vec3 rd = normalize(uCamMat * normalize(vec3(uv, 1.45)));
+
+  float t = traceOutside(uCamPos, rd);
+  vec3 col = vec3(0.0);
+  float alpha = 1.0;
+
+  if (t < 0.0) {
+    if (uTransparentBg > 0.5) {
+      // True alpha passthrough for DirectComposition DWM transparency
+      fragColor = vec4(0.0, 0.0, 0.0, 0.0);
+      return;
+    } else {
+      col = sampleEnv(rd);
+    }
+  } else {
+    vec3 p = uCamPos + rd * t;
+    vec3 n = calcOuterNormal(p);
+    if (uDispersion > 0.001) {
+      float r = traceInterior(p, n, rd, max(1.01, uIOR - uDispersion), vec3(0.11, 0.23, 0.37)).r;
+      float g = traceInterior(p, n, rd, uIOR, vec3(0.41, 0.53, 0.67)).g;
+      float b = traceInterior(p, n, rd, uIOR + uDispersion, vec3(0.71, 0.83, 0.97)).b;
+      col = vec3(r, g, b);
+    } else {
+      col = traceInterior(p, n, rd, uIOR, vec3(0.0));
+    }
+    if (uTransparentBg > 0.5) {
+      float f = fresnelSchlick(max(dot(-rd, n), 0.0), uIOR);
+      alpha = clamp(0.72 + f * 0.28 + uCoreFrost * 0.20, 0.72, 1.0);
+    }
+  }
+
+  col = acesFilmic(col * 1.06);
+  col = pow(col, vec3(1.0 / 2.2));
+  fragColor = vec4(max(col, 0.0), alpha);
+}`;
+
+      // Shader Compilation Utilities
+      function createShader(type, src) {
+        const s = gl.createShader(type);
+        gl.shaderSource(s, src);
+        gl.compileShader(s);
+        if (!gl.getShaderParameter(s, gl.COMPILE_STATUS)) {
+          console.error("Shader Compile Error:", gl.getShaderInfoLog(s));
+          gl.deleteShader(s);
+          return null;
+        }
+        return s;
+      }
+
+      function createProgram(vSrc, fSrc) {
+        const vs = createShader(gl.VERTEX_SHADER, vSrc);
+        const fs = createShader(gl.FRAGMENT_SHADER, fSrc);
+        const p = gl.createProgram();
+        gl.attachShader(p, vs);
+        gl.attachShader(p, fs);
+        gl.linkProgram(p);
+        if (!gl.getProgramParameter(p, gl.LINK_STATUS)) {
+          console.error("Program Link Error:", gl.getProgramInfoLog(p));
+          return null;
+        }
+        return p;
+      }
+
+      const sceneProg = createProgram(VERT_SRC, SCENE_FRAG);
+
+      // Generate 2D Euclidean Distance Field for "ROSY" text
+      const SDF_W = 512, SDF_H = 192;
+      const WORLD_W = 1.28;
+
+      function floatToHalf(val) {
+        const f32 = new Float32Array([val]);
+        const u32 = new Uint32Array(f32.buffer);
+        const x = u32[0];
+        let bits = (x >> 16) & 0x8000;
+        let m = (x >> 12) & 0x07ff;
+        let e = (x >> 23) & 0xff;
+        if (e >= 143) {
+          bits |= 0x7c00;
+          bits |= (e === 255 ? 0 : 1) && (x & 0x007fffff);
+          return bits;
+        }
+        if (e <= 112) return bits;
+        e = e - 112;
+        bits |= (e << 10) | (m >> 1);
+        return bits;
+      }
+
+      function computeEDT1D(f, n) {
+        const d = new Float32Array(n);
+        const v = new Int32Array(n);
+        const z = new Float32Array(n + 1);
+        let k = 0;
+        v[0] = 0;
+        z[0] = -1e20;
+        z[1] = 1e20;
+        for (let q = 1; q < n; q++) {
+          let s = ((f[q] + q * q) - (f[v[k]] + v[k] * v[k])) / (2 * q - 2 * v[k]);
+          while (s <= z[k]) {
+            k--;
+            s = ((f[q] + q * q) - (f[v[k]] + v[k] * v[k])) / (2 * q - 2 * v[k]);
+          }
+          k++;
+          v[k] = q;
+          z[k] = s;
+          z[k + 1] = 1e20;
+        }
+        k = 0;
+        for (let q = 0; q < n; q++) {
+          while (z[k + 1] < q) k++;
+          const dx = q - v[k];
+          d[q] = dx * dx + f[v[k]];
+        }
+        return d;
+      }
+
+      function compute2DSDF(mask, w, h, insideVal) {
+        const INF = 1e12;
+        const grid = new Float32Array(w * h);
+        for (let i = 0; i < w * h; i++) {
+          grid[i] = (mask[i] === insideVal) ? 0.0 : INF;
+        }
+        const colIn = new Float32Array(h);
+        for (let x = 0; x < w; x++) {
+          for (let y = 0; y < h; y++) colIn[y] = grid[y * w + x];
+          const colOut = computeEDT1D(colIn, h);
+          for (let y = 0; y < h; y++) grid[y * w + x] = colOut[y];
+        }
+        const rowIn = new Float32Array(w);
+        for (let y = 0; y < h; y++) {
+          const off = y * w;
+          for (let x = 0; x < w; x++) rowIn[x] = grid[off + x];
+          const rowOut = computeEDT1D(rowIn, w);
+          for (let x = 0; x < w; x++) grid[off + x] = Math.sqrt(rowOut[x]);
+        }
+        return grid;
+      }
+
+      function createRosySDFTexture(text) {
+        const label = (text || 'ROSY').trim().slice(0, 10);
+        const off = document.createElement('canvas');
+        off.width = SDF_W;
+        off.height = SDF_H;
+        const ctx = off.getContext('2d');
+        ctx.fillStyle = '#000000';
+        ctx.fillRect(0, 0, SDF_W, SDF_H);
+
+        ctx.fillStyle = '#ffffff';
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        if ('letterSpacing' in ctx) {
+          ctx.letterSpacing = '8px';
+        }
+        let fontSize = 116;
+        do {
+          ctx.font = `900 ${fontSize}px "Arial Black", "Impact", "Helvetica Neue", Arial, sans-serif`;
+          fontSize -= 4;
+        } while (ctx.measureText(label).width > SDF_W * 0.88 && fontSize > 32);
+
+        ctx.fillText(label, SDF_W * 0.5, SDF_H * 0.52);
+
+        const img = ctx.getImageData(0, 0, SDF_W, SDF_H).data;
+        const mask = new Uint8Array(SDF_W * SDF_H);
+        for (let i = 0; i < SDF_W * SDF_H; i++) {
+          mask[i] = img[i * 4] > 127 ? 1 : 0;
+        }
+
+        const distOut = compute2DSDF(mask, SDF_W, SDF_H, 1);
+        const distIn = compute2DSDF(mask, SDF_W, SDF_H, 0);
+
+        const pxToWorld = WORLD_W / SDF_W;
+        const tex = gl.createTexture();
+        gl.bindTexture(gl.TEXTURE_2D, tex);
+        gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR);
+        gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
+        gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
+        gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
+
+        if (use32BitSDF) {
+          const sdfData = new Float32Array(SDF_W * SDF_H);
+          for (let y = 0; y < SDF_H; y++) {
+            const srcY = SDF_H - 1 - y;
+            for (let x = 0; x < SDF_W; x++) {
+              const si = srcY * SDF_W + x;
+              const di = y * SDF_W + x;
+              sdfData[di] = (distOut[si] - distIn[si]) * pxToWorld;
+            }
+          }
+          gl.texImage2D(gl.TEXTURE_2D, 0, gl.R32F, SDF_W, SDF_H, 0, gl.RED, gl.FLOAT, sdfData);
+        } else {
+          const halfData = new Uint16Array(SDF_W * SDF_H);
+          for (let y = 0; y < SDF_H; y++) {
+            const srcY = SDF_H - 1 - y;
+            for (let x = 0; x < SDF_W; x++) {
+              const si = srcY * SDF_W + x;
+              const di = y * SDF_W + x;
+              const val = (distOut[si] - distIn[si]) * pxToWorld;
+              halfData[di] = floatToHalf(val);
+            }
+          }
+          gl.texImage2D(gl.TEXTURE_2D, 0, gl.R16F, SDF_W, SDF_H, 0, gl.RED, gl.HALF_FLOAT, halfData);
+        }
+        return tex;
+      }
+
+      function createNoiseTexture() {
+        const size = 256;
+        const data = new Uint8Array(size * size * 4);
+        let seed = 1337;
+        function rand() {
+          seed = (seed * 16807) % 2147483647;
+          return (seed - 1) / 2147483646;
+        }
+        for (let i = 0; i < size * size * 4; i++) {
+          data[i] = Math.floor(rand() * 255.0);
+        }
+        const tex = gl.createTexture();
+        gl.bindTexture(gl.TEXTURE_2D, tex);
+        gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR);
+        gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
+        gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.REPEAT);
+        gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.REPEAT);
+        gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA8, size, size, 0, gl.RGBA, gl.UNSIGNED_BYTE, data);
+        return tex;
+      }
+
+      const rosyTex = createRosySDFTexture('ROSY');
+      const noiseTex = createNoiseTexture();
+
+      // Uniform Locations
+      const U = {};
+      const uniforms = [
+        'uResolution', 'uTime', 'uCamPos', 'uCamMat',
+        'uRosySDF', 'uNoiseTex',
+        'uIOR', 'uDispersion', 'uAbsorption', 'uTint',
+        'uFrost', 'uCoreFrost',
+        'uLightDir', 'uLightInt', 'uLightColor',
+        'uShape', 'uEtchDepth', 'uEtchScale', 'uBounces',
+        'uRipple', 'uTransparentBg', 'uBounceY', 'uSquash'
+      ];
+      uniforms.forEach(name => {
+        U[name] = gl.getUniformLocation(sceneProg, name);
+      });
+
+      const uPostSceneTex = null;
+      const uPostRes = null;
+      const uPostTrans = null;
+
+      function hexToRgb(hex) {
+        const n = parseInt(hex.slice(1), 16);
+        return [((n >> 16) & 255) / 255, ((n >> 8) & 255) / 255, (n & 255) / 255];
+      }
+
+      // 3D Camera Rotation Matrix
+      function makeCameraMatrix(yaw, pitch) {
+        const cy = Math.cos(yaw), sy = Math.sin(yaw);
+        const cp = Math.cos(pitch), sp = Math.sin(pitch);
+        const f = [-sy * cp, sp, -cy * cp];
+        const r = [cy, 0, -sy];
+        const u = [sy * sp, cp, cy * sp];
+        return [r[0], r[1], r[2], u[0], u[1], u[2], f[0], f[1], f[2]];
+      }
+
+      // Locked Z-Axis Camera: Zero rotation/tilt with ample margin preventing petal edge clipping
+      state.camPitch = 0.0;
+      state.camYaw = 0.0;
+      state.camDist = 3.45;
+      state.autoRotate = false;
+
+      // Live Audio Player Bridge
+      window.pcmPlayer = (typeof PCMPlayer !== "undefined") ? new PCMPlayer(24000) : null;
+      let isVoiceActive = false;
+      let isStandbyMode = false;
+
+      // Volumetric Fog removed per user requirement (pure 100% transparent background)
+
+      // Render Loop
+      const emptyVAO = gl.createVertexArray();
+      let startTime = performance.now();
+      let lastRenderTime = 0;
+      let currentBounceY = 0.0;
+      let currentSquash = 1.0;
+
+      function renderFrame(now) {
+        requestAnimationFrame(renderFrame);
+
+        // Dynamic Framerate Regulator:
+        // - Standby: 12 FPS (ultra-low CPU/GPU usage)
+        // - Speaking / Active Voice: 30 FPS (silky smooth animation)
+        // - Calm Idle: 24 FPS (drastically cuts GPU/CPU load vs uncapped 60/144Hz)
+        const targetFps = isStandbyMode ? 12 : (isVoiceActive ? 30 : 24);
+        const frameInterval = 1000 / targetFps;
+        if (now && lastRenderTime && (now - lastRenderTime < frameInterval)) return;
+        if (now) lastRenderTime = now - ((now - lastRenderTime) % frameInterval);
+
+        const time = (performance.now() - startTime) * 0.001;
+
+        // Auto-rotation disabled per user request: shape does NOT revolve
+        if (state.autoRotate && !isDragging) {
+          state.camYaw += isStandbyMode ? 0.0012 : 0.0035;
+        }
+
+        // Voice Reactivity: Map RMS directly to acoustic ripple waves & shimmer
+        let rms = 0.0;
+        if (window.pcmPlayer && window.pcmPlayer.isPlaying) {
+          rms = window.pcmPlayer.getRMS();
+          isVoiceActive = rms > 0.03;
+        } else {
+          isVoiceActive = false;
+        }
+
+        // Bouncing kinetic squash-and-stretch while speaking
+        let targetBounceY = 0.0;
+        let targetSquash = 1.0;
+        if (isVoiceActive) {
+          // Bouncy character hop when speaking (~5.5 Hz)
+          targetBounceY = Math.abs(Math.sin(time * 12.0)) * (0.08 + rms * 0.35);
+          targetSquash = 1.0 + Math.sin(time * 12.0) * (0.06 + rms * 0.20);
+        } else {
+          // Stable anchor (shader getFloatPos performs organic idle breathing)
+          targetBounceY = 0.0;
+          targetSquash = 1.0;
+        }
+
+        currentBounceY += (targetBounceY - currentBounceY) * 0.28;
+        currentSquash += (targetSquash - currentSquash) * 0.28;
+
+        // Dynamic Water Ripple wave from Reference Video & Screenshot
+        const breathingFactor = Math.sin(time * 1.75) * 0.04;
+        const baseRipple = (state.frost >= 0.5) ? 1.00 : 0.74;
+        const baseLightInt = (state.frost >= 0.5) ? 4.00 : 2.30;
+        let targetRipple = isStandbyMode ? 0.25 : (baseRipple + breathingFactor);
+        let targetLightInt = baseLightInt;
+
+        if (isVoiceActive) {
+          targetRipple = Math.min(baseRipple + 0.45, baseRipple + rms * 1.0);
+          targetLightInt = baseLightInt + rms * 1.8;
+        }
+
+        state.ripple += (targetRipple - state.ripple) * 0.25;
+        state.lightInt += (targetLightInt - state.lightInt) * 0.20;
+
+        // Context-Aware, Emotion-Aware, Task-Aware & Time-Aware Liquid Crystal Color Engine
+        // Priority 1: User's explicitly described emotion (e.g. "I am angry today" -> Crimson Red)
+        // Priority 2: Task context severity (Heavy tasks -> Deep Ruby Red; Intermediate -> Cobalt Blue; Simple -> Sky Blue)
+        // Priority 3: Time-of-day ambient calibration / Manual menu tint
+        let baseColor = [0.22, 0.74, 0.97]; // Default Signature Radiant Sky Blue (#38bdf8)
+        if (state.userEmotionRgb) {
+          baseColor = state.userEmotionRgb; // Priority 1: User emotion takes absolute dominance
+        } else if (state.taskContextRgb) {
+          baseColor = state.taskContextRgb; // Priority 2: Task context severity
+        } else if (window.taskContextTint) {
+          baseColor = window.taskContextTint;
+        } else if (window.isThinkingOrExecuting) {
+          baseColor = [0.86, 0.15, 0.15]; // Deep Ruby Red for reasoning/heavy processing
+        } else if (state.adaptiveColor) {
+          // Time of Day Calibration
+          const hr = new Date().getHours();
+          if (hr >= 5 && hr < 12) {
+            baseColor = [0.22, 0.74, 0.97]; // Morning: Fresh Radiant Sky Blue (#38bdf8)
+          } else if (hr >= 12 && hr < 17) {
+            baseColor = [0.12, 0.66, 0.94]; // Afternoon: Solar Electric Azure (#0ea5e9)
+          } else if (hr >= 17 && hr < 22) {
+            baseColor = [0.18, 0.48, 0.92]; // Evening: Twilight Indigo-Blue (#2563eb)
+          } else {
+            baseColor = [0.11, 0.36, 0.82]; // Night: Deep Midnight Sapphire (#1d4ed8)
+          }
+        } else {
+          baseColor = hexToRgb(state.tint);
+        }
+
+        if (isStandbyMode) {
+          state.targetRgb = [0.08, 0.32, 0.50]; // Obsidian Navy Standby
+        } else if (isVoiceActive) {
+          // Acoustic Voice Shimmer: Modulate baseColor with subtle dynamic luminance rather than forcing cyan!
+          const shimmer = 0.88 + 0.22 * Math.sin(time * 8.5);
+          state.targetRgb = [
+            Math.min(1.0, baseColor[0] * shimmer),
+            Math.min(1.0, baseColor[1] * shimmer),
+            Math.min(1.0, baseColor[2] * shimmer)
+          ];
+        } else {
+          state.targetRgb = baseColor;
+        }
+
+        // Fluid Liquid-Crystal Color Interpolation (Subtle, organic ease rate)
+        state.currentRgb[0] += (state.targetRgb[0] - state.currentRgb[0]) * 0.045;
+        state.currentRgb[1] += (state.targetRgb[1] - state.currentRgb[1]) * 0.045;
+        state.currentRgb[2] += (state.targetRgb[2] - state.currentRgb[2]) * 0.045;
+
+        // Resize Canvas & Buffer (Capped to 1.25 DPR for crisp visuals with 60% GPU fragment reduction)
+        const dpr = Math.min(window.devicePixelRatio || 1, 1.25);
+        const w = Math.floor(canvas.clientWidth * dpr);
+        const h = Math.floor(canvas.clientHeight * dpr);
+        if (canvas.width !== w || canvas.height !== h) {
+          canvas.width = w;
+          canvas.height = h;
+        }
+
+
+
+
+        // Reference Camera Positioning (Facing user directly, 100% centered, 0 clipping)
+        const cy = Math.cos(state.camYaw), sy = Math.sin(state.camYaw);
+        const cp = Math.cos(state.camPitch), sp = Math.sin(state.camPitch);
+        const camPos = [
+          state.camDist * cp * sy,
+          state.camDist * sp + 0.06,
+          state.camDist * cp * cy
+        ];
+        const target = [0.0, 0.0, 0.0];
+        const fwd = [target[0] - camPos[0], target[1] - camPos[1], target[2] - camPos[2]];
+        const fl = Math.hypot(fwd[0], fwd[1], fwd[2]);
+        fwd[0] /= fl; fwd[1] /= fl; fwd[2] /= fl;
+
+        const right = [-fwd[2], 0.0, fwd[0]];
+        const rl = Math.hypot(right[0], right[1], right[2]) || 1.0;
+        right[0] /= rl; right[2] /= rl;
+
+        const up = [
+          right[1] * fwd[2] - right[2] * fwd[1],
+          right[2] * fwd[0] - right[0] * fwd[2],
+          right[0] * fwd[1] - right[1] * fwd[0]
+        ];
+
+        const camMat = [
+          right[0], right[1], right[2],
+          up[0], up[1], up[2],
+          fwd[0], fwd[1], fwd[2]
+        ];
+
+        // Light direction from user screenshot (Azimuth 21°, Elevation 85°)
+        const az = state.lightAz * Math.PI / 180.0;
+        const el = state.lightEl * Math.PI / 180.0;
+        const lightDir = [Math.cos(el) * Math.sin(az), Math.sin(el), Math.cos(el) * Math.cos(az)];
+
+        // Single-Pass Direct Canvas Rendering
+        gl.bindFramebuffer(gl.FRAMEBUFFER, null);
+        gl.viewport(0, 0, w, h);
+        gl.clearColor(0.0, 0.0, 0.0, 0.0);
+        gl.clear(gl.COLOR_BUFFER_BIT);
+
+        gl.useProgram(sceneProg);
+        gl.uniform2f(U.uResolution, w, h);
+        gl.uniform1f(U.uTime, time);
+        gl.uniform3fv(U.uCamPos, camPos);
+        gl.uniformMatrix3fv(U.uCamMat, false, camMat);
+
+        gl.activeTexture(gl.TEXTURE0);
+        gl.bindTexture(gl.TEXTURE_2D, rosyTex);
+        gl.uniform1i(U.uRosySDF, 0);
+
+        gl.activeTexture(gl.TEXTURE1);
+        gl.bindTexture(gl.TEXTURE_2D, noiseTex);
+        gl.uniform1i(U.uNoiseTex, 1);
+
+        gl.uniform1f(U.uIOR, state.ior);
+        gl.uniform1f(U.uDispersion, state.dispersion);
+        gl.uniform1f(U.uAbsorption, isStandbyMode ? 1.1 : state.absorption);
+        gl.uniform3fv(U.uTint, state.currentRgb);
+        gl.uniform1f(U.uFrost, state.frost);
+        gl.uniform1f(U.uCoreFrost, state.coreFrost);
+
+        gl.uniform3fv(U.uLightDir, lightDir);
+        gl.uniform1f(U.uLightInt, state.lightInt);
+        const dynLight = [
+          0.55 + 0.45 * state.currentRgb[0],
+          0.55 + 0.45 * state.currentRgb[1],
+          0.55 + 0.45 * state.currentRgb[2]
+        ];
+        gl.uniform3fv(U.uLightColor, dynLight);
+
+        gl.uniform1i(U.uShape, 7); // Rose (Top View)
+        gl.uniform1f(U.uEtchDepth, state.etchDepth);
+        gl.uniform1f(U.uEtchScale, state.etchScale);
+        gl.uniform1i(U.uBounces, state.bounces);
+        gl.uniform1f(U.uRipple, state.ripple);
+        gl.uniform1f(U.uTransparentBg, state.transparentBg);
+        gl.uniform1f(U.uBounceY, currentBounceY);
+        gl.uniform1f(U.uSquash, currentSquash);
+
+        gl.bindVertexArray(emptyVAO);
+        gl.drawArrays(gl.TRIANGLES, 0, 3);
+
+        requestAnimationFrame(renderFrame);
+      }
+
+      requestAnimationFrame(renderFrame);
+
+      // Expose state controller
+      window.rosyVisualEngine = {
+        setState: (mode) => {
+          if (mode === 'standby') {
+            isStandbyMode = true;
+          } else {
+            isStandbyMode = false;
+          }
+        },
+        setFrost: (val) => {
+          state.frost = val;
+        },
+        applyPreset: (preset) => {
+          Object.assign(state, preset);
+        },
+        setTint: (hex) => {
+          state.tint = hex;
+          state.userEmotionRgb = null;
+          state.taskContextRgb = null;
+          window.taskContextTint = null;
+          window.isThinkingOrExecuting = false;
+          state.targetRgb = hexToRgb(hex);
+          state.currentRgb = hexToRgb(hex);
+          state.adaptiveColor = false;
+        },
+        setAdaptive: (val) => {
+          state.adaptiveColor = Boolean(val);
+        },
+        setContextTint: (rgbArray, durationMs = 3000) => {
+          window.taskContextTint = rgbArray;
+          if (window._contextTintTimer) clearTimeout(window._contextTintTimer);
+          window._contextTintTimer = setTimeout(() => {
+            window.taskContextTint = null;
+          }, durationMs);
+        },
+        setScale: (scaleVal) => {
+          // Balanced camDist at 3.45 so the rose blossom fills the widget with 0 petal clipping
+          state.camDist = 3.45;
+        },
+        setUserEmotion: (emotionKey, rgb, hex, label) => {
+          if (!emotionKey) {
+            state.userEmotionRgb = null;
+            state.userEmotionKey = null;
+          } else {
+            state.userEmotionKey = emotionKey;
+            state.userEmotionRgb = rgb || (EMOTION_PALETTES[emotionKey] ? EMOTION_PALETTES[emotionKey].rgb : null);
+            if (state.userEmotionRgb) {
+              state.tint = hex || (EMOTION_PALETTES[emotionKey] ? EMOTION_PALETTES[emotionKey].hex : "#ef4444");
+            }
+          }
+        },
+        clearUserEmotion: () => {
+          state.userEmotionRgb = null;
+          state.userEmotionKey = null;
+        },
+        setTaskContext: (severity, rgb, hex, label) => {
+          if (!severity || severity === "simple" || severity === "idle") {
+            state.taskContextRgb = [0.22, 0.74, 0.97]; // Signature Sky Blue
+            state.taskSeverity = "simple";
+          } else if (severity === "heavy") {
+            state.taskContextRgb = rgb || [0.86, 0.15, 0.15]; // Deep Ruby Red
+            state.taskSeverity = "heavy";
+          } else if (severity === "intermediate") {
+            state.taskContextRgb = rgb || [0.01, 0.52, 0.78]; // Cobalt Blue
+            state.taskSeverity = "intermediate";
+          }
+        },
+        getState: () => state
+      };
+      window.rosyState = state;
+    })();
+  </script>
+
+  <!-- Live Interaction & WebSocket Telemetry Controller -->
+  <script>
+    // Glassy Message Popup Controller with Overhead & Dynamic Screen-Aware Positioning
+    const messagePopup = document.getElementById("messagePopup");
+    const roseContainer = document.getElementById("roseContainer");
+    const popupRole = document.getElementById("popupRole");
+    const popupText = document.getElementById("popupText");
+    let popupTimer = null;
+
+    function updatePopupPosition() {
+      const screenW = window.screen.availWidth || 1920;
+      const screenH = window.screen.availHeight || 1080;
+      const winX = window.screenX !== undefined ? window.screenX : 1000;
+      const winY = window.screenY !== undefined ? window.screenY : 600;
+
+      // Vertical placement:
+      // If ROSY is near top of screen: popup appears DOWN (below the rose)
+      // If ROSY is lower on screen: popup appears OVERHEAD (above the rose, never overlapping)
+      const isTop = winY < Math.min(260, screenH * 0.32);
+
+      if (isTop) {
+        messagePopup.style.top = "auto";
+        messagePopup.style.bottom = "6px";
+        if (roseContainer) {
+          roseContainer.style.transform = "translateY(-14px)";
+        }
+      } else {
+        messagePopup.style.top = "6px";
+        messagePopup.style.bottom = "auto";
+        if (roseContainer) {
+          roseContainer.style.transform = "translateY(22px)";
+        }
+      }
+
+      // Horizontal placement:
+      const isRight = winX > screenW * 0.65;
+      const isLeft = winX < screenW * 0.30;
+
+      if (isRight) {
+        messagePopup.style.left = "auto";
+        messagePopup.style.right = "6px";
+        messagePopup.style.transform = "none";
+        messagePopup.style.textAlign = "left";
+      } else if (isLeft) {
+        messagePopup.style.left = "6px";
+        messagePopup.style.right = "auto";
+        messagePopup.style.transform = "none";
+        messagePopup.style.textAlign = "left";
+      } else {
+        messagePopup.style.left = "50%";
+        messagePopup.style.right = "auto";
+        messagePopup.style.transform = "translateX(-50%)";
+        messagePopup.style.textAlign = "center";
+      }
+    }
+
+    window.updatePopupPosition = updatePopupPosition;
+
+    function showGlassyPopup(text, role = "ROSY", durationMs = 4500) {
+      if (!text) return;
+      popupRole.textContent = role;
+      popupText.textContent = text;
+      updatePopupPosition();
+
+      messagePopup.classList.remove("hidden");
+      requestAnimationFrame(() => {
+        messagePopup.classList.remove("opacity-0", "-translate-y-2", "pointer-events-none");
+        messagePopup.classList.add("opacity-100", "translate-y-0", "pointer-events-auto");
+      });
+
+      if (popupTimer) clearTimeout(popupTimer);
+      popupTimer = setTimeout(() => {
+        messagePopup.classList.remove("opacity-100", "translate-y-0", "pointer-events-auto");
+        messagePopup.classList.add("opacity-0", "-translate-y-2", "pointer-events-none");
+        setTimeout(() => {
+          if (messagePopup.classList.contains("opacity-0")) {
+            messagePopup.classList.add("hidden");
+            if (roseContainer) {
+              roseContainer.style.transform = "none";
+            }
+          }
+        }, 320);
+      }, durationMs);
+    }
+
+    // Connect WebSocket Audio & Live Telemetry
+    const wsProto = window.location.protocol === "https:" ? "wss:" : "ws:";
+    const wsHost = window.location.host || "127.0.0.1:8000";
+    const wsUrl = `${wsProto}//${wsHost}/ws?role=widget`;
+    let ws = null;
+
+    // Full-Duplex Microphone Audio Input Pipeline
+    let audioContext = null;
+    let micStream = null;
+    let workletNode = null;
+    let isMicMuted = false;
+    let isStandbyMode = false;
+
+    // Real Physical Camera & Screen Sharing Pipeline
+    let cameraStream = null;
+    let screenStream = null;
+    let cameraVideo = document.createElement("video");
+    cameraVideo.autoplay = true;
+    cameraVideo.playsInline = true;
+    cameraVideo.muted = true;
+    cameraVideo.style.display = "none";
+    document.body.appendChild(cameraVideo);
+
+    let screenVideo = document.createElement("video");
+    screenVideo.autoplay = true;
+    screenVideo.playsInline = true;
+    screenVideo.muted = true;
+    screenVideo.style.display = "none";
+    document.body.appendChild(screenVideo);
+
+    let visionCanvas = document.createElement("canvas");
+    let visionCtx = visionCanvas.getContext("2d");
+    let visionStreamTimer = null;
+    let isCameraActive = false;
+    let isScreenActive = false;
+
+    // Dynamic Emotion Color Mapping (No White Surface)
+    const EMOTION_PALETTES = {
+      angry: { hex: "#ef4444", rgb: [0.94, 0.22, 0.22], label: "Crimson Anger" },
+      joy: { hex: "#f59e0b", rgb: [0.96, 0.62, 0.04], label: "Golden Joy" },
+      sad: { hex: "#4f46e5", rgb: [0.31, 0.27, 0.90], label: "Indigo Melancholy" },
+      calm: { hex: "#10b981", rgb: [0.06, 0.73, 0.51], label: "Emerald Serenity" },
+      stressed: { hex: "#8b5cf6", rgb: [0.55, 0.36, 0.96], label: "Amethyst Stress" },
+      focus: { hex: "#2563eb", rgb: [0.14, 0.38, 0.92], label: "Focus & Intellect" },
+      curious: { hex: "#38bdf8", rgb: [0.22, 0.74, 0.97], label: "Curiosity & Wonder" },
+      passion: { hex: "#e11d48", rgb: [0.88, 0.11, 0.28], label: "Passion & Energy" },
+    };
+
+    function analyzeEmotionFromText(text) {
+      if (!text) return null;
+      const lower = text.toLowerCase();
+      // Explicit user-described emotions
+      if (/\b(?:i(?:'m| am| feel| was)\s+(?:very\s+|so\s+|really\s+)?(?:angry|mad|furious|frustrated|pissed|annoyed|irritated|raging)|i'm\s+angry|i\s+am\s+angry|angry\s+today)\b/i.test(lower)) return "angry";
+      if (/\b(?:i(?:'m| am| feel)\s+(?:very\s+|so\s+|really\s+)?(?:happy|glad|joyful|thrilled|excited|delighted|cheerful)|happy\s+today|feeling\s+great)\b/i.test(lower)) return "joy";
+      if (/\b(?:i(?:'m| am| feel)\s+(?:very\s+|so\s+|really\s+)?(?:sad|depressed|down|unhappy|crying|lonely)|sad\s+today|feeling\s+blue)\b/i.test(lower)) return "sad";
+      if (/\b(?:i(?:'m| am| feel)\s+(?:very\s+|so\s+|really\s+)?(?:calm|peaceful|relaxed|chill|content)|feeling\s+peaceful)\b/i.test(lower)) return "calm";
+      if (/\b(?:i(?:'m| am| feel)\s+(?:very\s+|so\s+|really\s+)?(?:stressed|anxious|overwhelmed|nervous|exhausted)|so\s+much\s+stress)\b/i.test(lower)) return "stressed";
+
+      // General sentiment hints
+      if (/happy|great|awesome|wonderful|love|thank|joy|delight|super/i.test(lower)) return "joy";
+      if (/code|program|debug|algorithm|database|inspect/i.test(lower)) return "focus";
+      if (/what|why|how|explain|wonder|curious/i.test(lower)) return "curious";
+      return null;
+    }
+
+    function applyEmotionColor(emotionKey, source = "auto") {
+      const emo = EMOTION_PALETTES[emotionKey];
+      if (!emo) return;
+      if (window.rosyVisualEngine && window.rosyVisualEngine.setUserEmotion) {
+        window.rosyVisualEngine.setUserEmotion(emotionKey, emo.rgb, emo.hex, emo.label);
+        if (source === "manual" || source === "user") {
+          showGlassyPopup(emo.label, "EMOTION", 2200);
+        }
+      }
+    }
+
+    // Post-Standby Local Wake-Word Engine (SpeechRecognition)
+    let standbyRecognizer = null;
+
+    function startStandbyWakeWordListener() {
+      const SpeechRec = window.SpeechRecognition || window.webkitSpeechRecognition;
+      if (!SpeechRec) {
+        console.warn("[Widget] SpeechRecognition not available in this environment.");
+        return;
+      }
+      try {
+        if (standbyRecognizer) {
+          try { standbyRecognizer.abort(); } catch (_) {}
+        }
+        standbyRecognizer = new SpeechRec();
+        standbyRecognizer.continuous = true;
+        standbyRecognizer.interimResults = true;
+        standbyRecognizer.lang = "en-US";
+
+        standbyRecognizer.onresult = (evt) => {
+          for (let i = evt.resultIndex; i < evt.results.length; i++) {
+            const transcript = evt.results[i][0].transcript.toLowerCase();
+            console.log("[Standby Recognizer Heard]:", transcript);
+            if (/(hey\s+)?(rosie|rosy|rose)|wake\s*up/i.test(transcript)) {
+              console.log("☀️ Wake phrase triggered from standby:", transcript);
+              triggerWakeUp();
+              break;
+            }
+          }
+        };
+
+        standbyRecognizer.onerror = (e) => {
+          console.debug("[Standby Recognizer] note:", e);
+        };
+
+        standbyRecognizer.onend = () => {
+          if (isStandbyMode) {
+            try { standbyRecognizer.start(); } catch (_) {}
+          }
+        };
+
+        standbyRecognizer.start();
+        console.log("[Widget] Standby wake-word engine actively listening for 'Hey Rosie' or 'Wake up'.");
+      } catch (err) {
+        console.debug("[Widget] Wake listener init error:", err);
+      }
+    }
+
+    function stopStandbyWakeWordListener() {
+      if (standbyRecognizer) {
+        try {
+          standbyRecognizer.abort();
+        } catch (_) {}
+        standbyRecognizer = null;
+      }
+    }
+
+    function triggerWakeUp() {
+      if (!isStandbyMode) return;
+      stopStandbyWakeWordListener();
+      isStandbyMode = false;
+      if (window.rosyVisualEngine) window.rosyVisualEngine.setState("active");
+      if (ws && ws.readyState === WebSocket.OPEN) {
+        ws.send(JSON.stringify({ type: "wake_up" }));
+      }
+      showGlassyPopup("Awake & Listening", "ROSY", 2500);
+      if (window.electronAPI && window.electronAPI.notify_state_update) {
+        window.electronAPI.notify_state_update({ isStandby: false });
+      }
+    }
+
+    function toggleStandby(forceState) {
+      const targetState = typeof forceState === "boolean" ? forceState : !isStandbyMode;
+      isStandbyMode = targetState;
+      if (window.rosyVisualEngine) {
+        window.rosyVisualEngine.setState(isStandbyMode ? "standby" : "active");
+      }
+      if (isStandbyMode) {
+        startStandbyWakeWordListener();
+        showGlassyPopup("Rosie Asleep (Say 'Hey Rosie' or Click to Wake)", "STANDBY", 3000);
+        if (ws && ws.readyState === WebSocket.OPEN) {
+          ws.send(JSON.stringify({ type: "standby", active: true }));
+        }
+      } else {
+        stopStandbyWakeWordListener();
+        showGlassyPopup("Awake & Listening", "ROSY", 2000);
+        if (ws && ws.readyState === WebSocket.OPEN) {
+          ws.send(JSON.stringify({ type: "wake_up" }));
+        }
+      }
+      if (window.electronAPI && window.electronAPI.notify_state_update) {
+        window.electronAPI.notify_state_update({ isStandby: isStandbyMode });
+      }
+      return isStandbyMode;
+    }
+
+    // Real Physical Camera Actuation
+    async function toggleCamera(forceState) {
+      const targetState = typeof forceState === "boolean" ? forceState : !isCameraActive;
+      if (targetState === isCameraActive) return isCameraActive;
+
+      if (targetState) {
+        if (isScreenActive) await toggleScreen(false);
+        try {
+          cameraStream = await navigator.mediaDevices.getUserMedia({
+            video: {
+              width: { ideal: 640 },
+              height: { ideal: 480 },
+              frameRate: { ideal: 5 }
+            }
+          });
+          cameraVideo.srcObject = cameraStream;
+          await cameraVideo.play().catch(() => {});
+          isCameraActive = true;
+          startVisionStream("camera");
+          showGlassyPopup("Camera Live", "VISION", 2500);
+        } catch (err) {
+          console.error("[Widget] Camera access failed:", err);
+          showGlassyPopup(`Camera Error: ${err.message}`, "ALERT", 3500);
+          isCameraActive = false;
+        }
+      } else {
+        if (cameraStream) {
+          cameraStream.getTracks().forEach(t => t.stop());
+          cameraStream = null;
+        }
+        cameraVideo.srcObject = null;
+        isCameraActive = false;
+        stopVisionStream();
+        showGlassyPopup("Camera Off", "VISION", 2000);
+      }
+
+      if (window.electronAPI && window.electronAPI.notify_state_update) {
+        window.electronAPI.notify_state_update({ isCamera: isCameraActive, isScreen: isScreenActive });
+      }
+      return isCameraActive;
+    }
+
+    // Reliable Screen Sharing Capture
+    async function toggleScreen(forceState) {
+      const targetState = typeof forceState === "boolean" ? forceState : !isScreenActive;
+      if (targetState === isScreenActive) return isScreenActive;
+
+      if (targetState) {
+        if (isCameraActive) await toggleCamera(false);
+        try {
+          screenStream = await navigator.mediaDevices.getDisplayMedia({
+            video: {
+              frameRate: { ideal: 5 },
+              cursor: "always"
+            }
+          });
+          screenVideo.srcObject = screenStream;
+          await screenVideo.play().catch(() => {});
+          screenStream.getVideoTracks()[0].onended = () => {
+            toggleScreen(false);
+          };
+          isScreenActive = true;
+          startVisionStream("screen");
+          showGlassyPopup("Screen Share Live", "VISION", 2500);
+        } catch (err) {
+          console.error("[Widget] Screen share access failed:", err);
+          showGlassyPopup(`Screen Share Error: ${err.message}`, "ALERT", 3500);
+          isScreenActive = false;
+        }
+      } else {
+        if (screenStream) {
+          screenStream.getTracks().forEach(t => t.stop());
+          screenStream = null;
+        }
+        screenVideo.srcObject = null;
+        isScreenActive = false;
+        stopVisionStream();
+        showGlassyPopup("Screen Share Off", "VISION", 2000);
+      }
+
+      if (window.electronAPI && window.electronAPI.notify_state_update) {
+        window.electronAPI.notify_state_update({ isCamera: isCameraActive, isScreen: isScreenActive });
+      }
+      return isScreenActive;
+    }
+
+    function startVisionStream(source) {
+      stopVisionStream();
+      // Continuous Streaming at 1 FPS (1000ms interval)
+      visionStreamTimer = setInterval(() => {
+        captureAndSendVisionFrame(source);
+      }, 1000);
+      captureAndSendVisionFrame(source);
+    }
+
+    function stopVisionStream() {
+      if (visionStreamTimer) {
+        clearInterval(visionStreamTimer);
+        visionStreamTimer = null;
+      }
+    }
+
+    function captureAndSendVisionFrame(source = "camera") {
+      if (!ws || ws.readyState !== WebSocket.OPEN) return;
+      const vid = source === "camera" ? cameraVideo : screenVideo;
+      if (!vid || !vid.videoWidth || !vid.videoHeight) return;
+
+      const isScr = source === "screen";
+      const maxDim = isScr ? 1280 : 640;
+      const quality = isScr ? 0.85 : 0.65;
+
+      const vw = vid.videoWidth;
+      const vh = vid.videoHeight;
+      let targetW = vw;
+      let targetH = vh;
+
+      if (vw > maxDim || vh > maxDim) {
+        if (vw >= vh) {
+          targetW = maxDim;
+          targetH = Math.round((vh * maxDim) / vw);
+        } else {
+          targetH = maxDim;
+          targetW = Math.round((vw * maxDim) / vh);
+        }
+      }
+
+      visionCanvas.width = targetW;
+      visionCanvas.height = targetH;
+      visionCtx.imageSmoothingEnabled = true;
+      visionCtx.imageSmoothingQuality = isScr ? "high" : "medium";
+      visionCtx.drawImage(vid, 0, 0, targetW, targetH);
+
+      const dataUrl = visionCanvas.toDataURL("image/jpeg", quality);
+      const b64 = dataUrl.split(",")[1];
+      if (b64) {
+        ws.send(JSON.stringify({
+          type: "frame",
+          data: b64,
+          mode: "stream",
+          source: source
+        }));
+      }
+    }
+
+    window.toggleCamera = toggleCamera;
+    window.toggleScreen = toggleScreen;
+    window.toggleStandby = toggleStandby;
+    window.triggerWakeUp = triggerWakeUp;
+
+    async function initMicrophoneCapture() {
+      if (audioContext && audioContext.state !== "closed") {
+        if (audioContext.state === "suspended") await audioContext.resume();
+        return;
+      }
+      try {
+        const AudioCtx = window.AudioContext || window.webkitAudioContext;
+        audioContext = new AudioCtx();
+        await audioContext.audioWorklet.addModule("/public/pcm-processor.js");
+
+        micStream = await navigator.mediaDevices.getUserMedia({
+          audio: {
+            echoCancellation: true,
+            noiseSuppression: true,
+            autoGainControl: true,
+          },
+        });
+
+        const micSource = audioContext.createMediaStreamSource(micStream);
+        workletNode = new AudioWorkletNode(audioContext, "pcm-processor");
+        micSource.connect(workletNode);
+
+        // Forward 16kHz PCM chunks directly to Gemini Live backend (Continuous stream for wake-word detection; gated strictly by !isMicMuted)
+        workletNode.port.onmessage = (e) => {
+          if (ws && ws.readyState === WebSocket.OPEN && !isMicMuted) {
+            ws.send(e.data);
+          }
+        };
+        console.log("[Widget] Full-duplex microphone capture active (16kHz PCM).");
+      } catch (err) {
+        console.info("[Widget] Microphone input pending user interaction:", err.message);
+      }
+    }
+
+    function connectLiveBridge() {
+      try {
+        ws = new WebSocket(wsUrl);
+        ws.binaryType = "arraybuffer";
+
+        ws.onopen = () => {
+          console.log("[Widget] WebSocket connected to ROSY core.");
+          if (window.pcmPlayer) window.pcmPlayer.init();
+          initMicrophoneCapture();
+        };
+
+        ws.onmessage = (event) => {
+          if (event.data instanceof ArrayBuffer) {
+            if (window.pcmPlayer) {
+              window.pcmPlayer.feed(event.data);
+            }
+          } else {
+            try {
+              const data = JSON.parse(event.data);
+              if (data.type === "transcript" && data.final && data.text) {
+                showGlassyPopup(data.text, data.role === "user" ? "YOU" : "ROSY");
+                // Emotion-Driven color adaptation (Auto mode)
+                const detected = analyzeEmotionFromText(data.text);
+                if (detected && window.rosyVisualEngine && window.rosyVisualEngine.getState().adaptiveColor) {
+                  applyEmotionColor(detected, "auto");
+                }
+              } else if (data.type === "standby") {
+                isStandbyMode = Boolean(data.active);
+                if (window.rosyVisualEngine) {
+                  window.rosyVisualEngine.setState(isStandbyMode ? "standby" : "active");
+                }
+                if (isStandbyMode) {
+                  startStandbyWakeWordListener();
+                } else {
+                  stopStandbyWakeWordListener();
+                }
+                if (window.electronAPI && window.electronAPI.notify_state_update) {
+                  window.electronAPI.notify_state_update({ isStandby: isStandbyMode });
+                }
+              } else if (data.type === "interrupted") {
+                if (window.pcmPlayer) window.pcmPlayer.interrupt();
+              } else if (data.type === "emotion_color") {
+                if (data.action === "clear" || data.emotion === null) {
+                  if (window.rosyVisualEngine && window.rosyVisualEngine.clearUserEmotion) {
+                    window.rosyVisualEngine.clearUserEmotion();
+                    showGlassyPopup("Emotion reset to ambient", "STATE", 1800);
+                  }
+                } else {
+                  if (window.rosyVisualEngine && window.rosyVisualEngine.setUserEmotion) {
+                    window.rosyVisualEngine.setUserEmotion(data.emotion, data.rgb, data.hex, data.label);
+                    showGlassyPopup(data.label || data.emotion.toUpperCase(), "EMOTION", 2400);
+                  }
+                }
+              } else if (data.type === "task_color") {
+                if (window.rosyVisualEngine && window.rosyVisualEngine.setTaskContext) {
+                  window.rosyVisualEngine.setTaskContext(data.severity, data.rgb, data.hex, data.label);
+                }
+              } else if (data.type === "action" && data.message) {
+                showGlassyPopup(data.message, "ACTION");
+                if (window.rosyVisualEngine && window.rosyVisualEngine.setContextTint) {
+                  window.rosyVisualEngine.setContextTint([0.06, 0.73, 0.51], 2800);
+                }
+              }
+            } catch (err) {
+              console.debug("JSON parse note:", err);
+            }
+          }
+        };
+
+        ws.onclose = () => {
+          setTimeout(connectLiveBridge, 2000);
+        };
+      } catch (err) {
+        console.warn("WebSocket connect error:", err);
+      }
+    }
+    connectLiveBridge();
+
+    // Universal gesture & interaction unlocking for Web Audio Autoplay Policy & Mic
+    const unlockAudioAndMic = () => {
+      if (window.pcmPlayer && window.pcmPlayer.audioCtx && window.pcmPlayer.audioCtx.state === "suspended") {
+        window.pcmPlayer.audioCtx.resume();
+      }
+      if (!audioContext) {
+        initMicrophoneCapture();
+      } else if (audioContext.state === "suspended") {
+        audioContext.resume();
+      }
+    };
+    ["click", "pointerdown", "focus", "mouseenter"].forEach((ev) => {
+      window.addEventListener(ev, unlockAudioAndMic, { passive: true });
+    });
+
+    // Double-click on canvas opens the main settings/dashboard
+    const canvas = document.getElementById("companionCanvas");
+    canvas.addEventListener("dblclick", (e) => {
+      e.stopPropagation();
+      if (window.electronAPI && window.electronAPI.open_settings) {
+        window.electronAPI.open_settings();
+      }
+    });
+
+    // Single-click on companion wakes from standby if asleep
+    canvas.addEventListener("click", (e) => {
+      if (isStandbyMode) {
+        triggerWakeUp();
+      }
+    });
+
+    // Smooth Native Window Dragging with Hardware Win32 / Pointer Capture
+    let isDraggingWindow = false;
+    let startScreenX = 0, startScreenY = 0;
+    let capturedEl = null;
+    let capturedPointerId = null;
+
+    function releaseDraggingState() {
+      if (!isDraggingWindow && !capturedEl) return;
+      isDraggingWindow = false;
+      if (capturedEl && capturedPointerId !== null) {
+        try {
+          if (capturedEl.hasPointerCapture && capturedEl.hasPointerCapture(capturedPointerId)) {
+            capturedEl.releasePointerCapture(capturedPointerId);
+          }
+        } catch (_) {}
+      }
+      capturedEl = null;
+      capturedPointerId = null;
+    }
+
+    function setupDraggable(el) {
+      if (!el) return;
+
+      el.addEventListener("pointerdown", (e) => {
+        if (e.button !== 0) return; // Left mouse button only
+        if (e.target.closest("button, input, select, textarea, .no-drag")) return;
+        isDraggingWindow = true;
+        setIgnoreMouseState(false);
+        startScreenX = e.screenX;
+        startScreenY = e.screenY;
+        capturedEl = el;
+        capturedPointerId = e.pointerId;
+        try {
+          el.setPointerCapture(e.pointerId);
+        } catch (_) {}
+      });
+
+      el.addEventListener("pointermove", (e) => {
+        if (!isDraggingWindow) return;
+        const dx = e.screenX - startScreenX;
+        const dy = e.screenY - startScreenY;
+        if (Math.abs(dx) >= 1 || Math.abs(dy) >= 1) {
+          startScreenX = e.screenX;
+          startScreenY = e.screenY;
+          const api = window.electronAPI;
+          if (api && api.move_window_by) {
+            api.move_window_by(dx, dy);
+          }
+        }
+      });
+
+      el.addEventListener("pointerup", releaseDraggingState);
+      el.addEventListener("pointercancel", releaseDraggingState);
+      el.addEventListener("lostpointercapture", releaseDraggingState);
+    }
+
+    window.addEventListener("pointerup", releaseDraggingState);
+    window.addEventListener("pointercancel", releaseDraggingState);
+    window.addEventListener("mouseup", releaseDraggingState);
+    window.addEventListener("blur", releaseDraggingState);
+    window.addEventListener("dragstart", (e) => e.preventDefault());
+
+    setupDraggable(document.getElementById("roseContainer"));
+    setupDraggable(document.getElementById("companionCanvas"));
+
+    // Dynamic Mouse Passthrough: Allow clicking background desktop contents around the widget
+    let isIgnoringMouse = true;
+
+    function setIgnoreMouseState(ignore) {
+      if (isIgnoringMouse === ignore) return;
+      isIgnoringMouse = ignore;
+      const api = window.electronAPI;
+      if (api && api.set_ignore_mouse_events) {
+        api.set_ignore_mouse_events(ignore, { forward: true });
+      }
+    }
+
+    function checkMousePassthrough(e) {
+      if (isDraggingWindow) {
+        setIgnoreMouseState(false);
+        return;
+      }
+
+      // 1. If cursor is over visible message popup, keep interactive
+      if (messagePopup && !messagePopup.classList.contains("hidden") && !messagePopup.classList.contains("opacity-0")) {
+        const pRect = messagePopup.getBoundingClientRect();
+        if (e.clientX >= pRect.left && e.clientX <= pRect.right &&
+            e.clientY >= pRect.top && e.clientY <= pRect.bottom) {
+          setIgnoreMouseState(false);
+          return;
+        }
+      }
+
+      // 2. Check radial distance from the 3D rose blossom center
+      const cRect = canvas.getBoundingClientRect();
+      const centerX = cRect.left + cRect.width / 2;
+      const centerY = cRect.top + cRect.height / 2;
+      const dist = Math.hypot(e.clientX - centerX, e.clientY - centerY);
+
+      // Rose outer radius in canvas coordinates (approx 44% of min dimension)
+      const roseRadius = Math.min(cRect.width, cRect.height) * 0.44;
+
+      if (dist <= roseRadius) {
+        setIgnoreMouseState(false);
+      } else {
+        setIgnoreMouseState(true);
+      }
+    }
+
+    window.addEventListener("pointermove", checkMousePassthrough, { passive: true });
+    window.addEventListener("pointerleave", () => {
+      if (!isDraggingWindow) setIgnoreMouseState(true);
+    });
+    window.addEventListener("mouseleave", () => {
+      if (!isDraggingWindow) setIgnoreMouseState(true);
+    });
+    canvas.addEventListener("pointerenter", checkMousePassthrough);
+
+    // Dedicated Popout Side Menu Controls with 350ms Debounce
+    let lastMenuTriggerTime = 0;
+    function triggerControlsMenu(e) {
+      if (e) {
+        e.preventDefault();
+        e.stopPropagation();
+      }
+      const now = Date.now();
+      if (now - lastMenuTriggerTime < 350) return;
+      lastMenuTriggerTime = now;
+
+      const api = window.electronAPI;
+      if (api && api.toggle_controls_menu) {
+        api.toggle_controls_menu();
+      }
+    }
+
+    // Right-click anywhere on companion triggers controls menu cleanly
+    window.addEventListener("contextmenu", triggerControlsMenu);
+
+    // Surface Frost Mode Controller (Smooth vs Hard)
+    function setFrostMode(mode) {
+      if (mode === "smooth") {
+        if (window.rosyVisualEngine && window.rosyVisualEngine.applyPreset) {
+          window.rosyVisualEngine.applyPreset({
+            ior: 2.380,
+            dispersion: 0.032,
+            absorption: 1.45,
+            frost: 0.10,
+            coreFrost: 1.00,
+            lightAz: 4.0,
+            lightEl: 85.0,
+            lightInt: 2.30,
+            etchDepth: 0.12,
+            etchScale: 0.94,
+            bounces: 6,
+            ripple: 0.74,
+          });
+        }
+        showGlassyPopup("Smooth Frost Active", "FROST", 2000);
+      } else {
+        if (window.rosyVisualEngine && window.rosyVisualEngine.applyPreset) {
+          window.rosyVisualEngine.applyPreset({
+            ior: 2.085,
+            dispersion: 0.000,
+            absorption: 2.98,
+            frost: 1.00,
+            coreFrost: 0.05,
+            lightAz: 21.0,
+            lightEl: 85.0,
+            lightInt: 4.00,
+            etchDepth: 0.27,
+            etchScale: 1.06,
+            bounces: 4,
+            ripple: 1.00,
+          });
+        }
+        showGlassyPopup("Hard Crystal Active", "FROST", 2000);
+      }
+    }
+
+    // Expose control functions globally for the popout menu and tests
+    window.setFrostMode = setFrostMode;
+    window.applyEmotionColor = applyEmotionColor;
+    window.toggleMute = function(forceState) {
+      const targetState = typeof forceState === "boolean" ? forceState : !isMicMuted;
+      isMicMuted = targetState;
+      if (micStream) micStream.getAudioTracks().forEach(t => t.enabled = !isMicMuted);
+      showGlassyPopup(isMicMuted ? "Microphone Muted" : "Microphone Live", "MIC", 2000);
+      if (window.electronAPI && window.electronAPI.notify_state_update) {
+        window.electronAPI.notify_state_update({ isMuted: isMicMuted });
+      }
+      return isMicMuted;
+    };
+    window.setColorTheme = function(hex) {
+      if (window.rosyVisualEngine && window.rosyVisualEngine.setTint) {
+        window.rosyVisualEngine.setTint(hex);
+      }
+      if (window.electronAPI && window.electronAPI.notify_state_update) {
+        window.electronAPI.notify_state_update({ tint: hex, adaptiveColor: false });
+      }
+      showGlassyPopup(`Palette Updated`, "PALETTE", 2000);
+    };
+    window.toggleAdaptiveColor = function() {
+      if (window.rosyVisualEngine) {
+        const s = window.rosyVisualEngine.getState();
+        s.adaptiveColor = !s.adaptiveColor;
+        if (window.electronAPI && window.electronAPI.notify_state_update) {
+          window.electronAPI.notify_state_update({ adaptiveColor: s.adaptiveColor });
+        }
+        showGlassyPopup(s.adaptiveColor ? "Emotion Engine: Adaptive" : "Emotion Engine: Locked", "PALETTE", 2000);
+      }
+    };
+  </script>
+</body>
+</html>
